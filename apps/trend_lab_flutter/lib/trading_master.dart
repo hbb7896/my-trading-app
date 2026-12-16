@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 import 'trade.dart';
 import 'master_journal.dart';
 import 'master_metrics.dart';
@@ -351,14 +352,10 @@ class _TradingMasterScreenState extends State<TradingMasterScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'WORKSPACE SETTINGS',
-                  style: TextStyle(
-                    color: masterMint,
-                    letterSpacing: 1.5,
-                    fontSize: 11,
-                  ),
+                  '워크스페이스',
+                  style: TextStyle(color: textMuted, fontSize: 12),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('샘플 데이터'),
@@ -382,10 +379,11 @@ class _TradingMasterScreenState extends State<TradingMasterScreen>
                   ),
                   trailing: const Icon(
                     Icons.verified_user_outlined,
-                    color: masterMint,
+                    size: 20,
+                    color: textMuted,
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 muted(
                   'Google Sheets 자동 연동은 아직 연결되지 않았습니다. 내보내기 파일은 원본 코드의 열 구조를 따릅니다.',
                 ),

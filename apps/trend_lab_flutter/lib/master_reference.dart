@@ -2,22 +2,30 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'master_metrics.dart';
 import 'trade.dart';
 import 'trading_master.dart' show masterSections;
 
-const masterMint = Color(0xff86dfb4),
-    masterRed = Color(0xffed7e86),
-    masterMuted = Color(0xff8d98aa),
-    masterBorder = Color(0xff293242),
-    masterPanel = Color(0xff171f2d);
+const masterMint = accentMint,
+    masterRed = semanticNeg,
+    masterMuted = textMuted,
+    masterBorder = borderHairline,
+    masterPanel = bgSurface;
 String masterWon(num n) =>
     '${n < 0 ? '−' : ''}${n.abs().round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}원';
 String masterPct(num n) => '${n > 0 ? '+' : ''}${n.toStringAsFixed(2)}%';
-Color masterSign(num n) => n >= 0 ? masterMint : masterRed;
+Color masterSign(num n) => signedColor(n);
+
+/// Quiet supporting text. 13px and above reads as secondary copy,
+/// smaller sizes read as captions.
 Widget muted(String s, {double size = 13}) => Text(
   s,
-  style: TextStyle(color: masterMuted, fontSize: size, height: 1.65),
+  style: TextStyle(
+    color: size >= 13 ? textSecondary : textMuted,
+    fontSize: size,
+    height: 1.5,
+  ),
 );
 
 class MasterPanel extends StatelessWidget {
@@ -34,17 +42,17 @@ class MasterPanel extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 22),
+    margin: const EdgeInsets.only(bottom: 20),
     decoration: BoxDecoration(
-      color: masterPanel,
-      border: Border.all(color: masterBorder),
-      borderRadius: BorderRadius.circular(9),
+      color: bgSurface,
+      border: Border.all(color: borderHairline),
+      borderRadius: BorderRadius.circular(rCard),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -55,19 +63,20 @@ class MasterPanel extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: textPrimary,
                       ),
                     ),
                     if (caption != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 7),
+                        padding: const EdgeInsets.only(top: 4),
                         child: muted(caption!, size: 12),
                       ),
                   ],
                 ),
               ),
-              ?action,
+              if (action != null) ...[const SizedBox(width: 12), action!],
             ],
           ),
         ),
@@ -79,6 +88,8 @@ class MasterPanel extends StatelessWidget {
 
 class MasterCard extends StatelessWidget {
   final String label, value, caption;
+
+  /// Kept for compatibility; stat cards do not render decorative icons.
   final IconData? icon;
   final Color? color;
   const MasterCard({
@@ -93,50 +104,83 @@ class MasterCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: masterPanel,
-      border: Border.all(color: masterBorder),
-      borderRadius: BorderRadius.circular(9),
+      color: bgSurface,
+      border: Border.all(color: borderHairline),
+      borderRadius: BorderRadius.circular(rCard),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(child: muted(label, size: 14)),
-            if (icon != null) Icon(icon, size: 18, color: masterMuted),
-          ],
+        Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12, color: textSecondary),
         ),
-        const SizedBox(height: 18),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w600,
-              color: color,
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 36,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: numStyle(
+                  size: 26,
+                  weight: FontWeight.w500,
+                  color: color ?? textPrimary,
+                ),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        muted(caption, size: 12),
+        if (caption.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            caption,
+            style: const TextStyle(
+              fontSize: 12,
+              color: textMuted,
+              height: 1.5,
+              fontFeatures: appTabular,
+            ),
+          ),
+        ],
       ],
     ),
   );
 }
 
+/// Lays cards out in rows of equal height.
 Widget cardGrid(List<Widget> cards) => LayoutBuilder(
   builder: (context, c) {
+    if (cards.isEmpty) return const SizedBox.shrink();
     final count = c.maxWidth < 660 ? 2 : math.min(4, cards.length);
-    final width = (c.maxWidth - 16 * (count - 1)) / count;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 16,
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final card in cards) SizedBox(width: width, child: card),
+          for (int start = 0; start < cards.length; start += count) ...[
+            if (start > 0) const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (int i = 0; i < count; i++) ...[
+                    if (i > 0) const SizedBox(width: 16),
+                    Expanded(
+                      child: start + i < cards.length
+                          ? cards[start + i]
+                          : const SizedBox(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -149,7 +193,7 @@ Widget pair(Widget a, Widget b, {double left = 1.45}) => LayoutBuilder(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(flex: (left * 100).round(), child: a),
-            const SizedBox(width: 22),
+            const SizedBox(width: 20),
             Expanded(flex: 100, child: b),
           ],
         ),
@@ -203,30 +247,30 @@ class ReferenceMaster extends StatelessWidget {
   ];
   Widget toolbar(bool mobile) {
     final period = Container(
-      height: 38,
+      height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        border: Border.all(color: masterBorder),
-        borderRadius: BorderRadius.circular(6),
+        color: bgSurface,
+        border: Border.all(color: borderHairline),
+        borderRadius: BorderRadius.circular(rControl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.calendar_month_outlined,
-            size: 16,
-            color: masterMuted,
-          ),
-          const SizedBox(width: 9),
+          const Icon(Icons.calendar_month_outlined, size: 16, color: textMuted),
+          const SizedBox(width: 8),
           DropdownButton<int>(
             value: days,
             isDense: true,
             underline: const SizedBox(),
+            dropdownColor: bgRaised,
+            borderRadius: BorderRadius.circular(rControl),
+            iconEnabledColor: textMuted,
             style: const TextStyle(
               fontSize: 13,
-              color: Color(0xffb8c2d2),
-              fontFamily: 'DMSans',
-              fontFamilyFallback: ['NotoSansKR'],
+              color: textPrimary,
+              fontFamily: appFontFamily,
+              fontFamilyFallback: appFontFallback,
             ),
             items: const [
               DropdownMenuItem(value: 0, child: Text('전체 기간')),
@@ -240,16 +284,24 @@ class ReferenceMaster extends StatelessWidget {
         ],
       ),
     );
+    final count = Text(
+      '${trades.length}건의 거래',
+      style: const TextStyle(
+        fontSize: 12,
+        color: textMuted,
+        fontFeatures: appTabular,
+      ),
+    );
     final actions = [
       OutlinedButton.icon(
         onPressed: onImport,
-        icon: const Icon(Icons.add, size: 15),
+        icon: const Icon(Icons.add, size: 16),
         label: const Text('엑셀 가져오기'),
       ),
-      muted('${trades.length}건의 거래', size: 12),
+      count,
       OutlinedButton.icon(
         onPressed: onExport,
-        icon: const Icon(Icons.download_outlined, size: 15),
+        icon: const Icon(Icons.download_outlined, size: 16),
         label: const Text('내보내기'),
       ),
     ];
@@ -258,17 +310,33 @@ class ReferenceMaster extends StatelessWidget {
         : '${MasterMetrics(trades).ordered.first.exit} — ${MasterMetrics(trades).ordered.last.exit}';
     return LayoutBuilder(
       builder: (context, c) => c.maxWidth < 800
-          ? Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [period, ...actions],
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [period, const Spacer(), count]),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [actions[0], actions[2]],
+                ),
+              ],
             )
           : Row(
               children: [
                 period,
                 const SizedBox(width: 16),
-                Expanded(child: muted(range, size: 12)),
+                Expanded(
+                  child: Text(
+                    range,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: textMuted,
+                      fontFeatures: appTabular,
+                    ),
+                  ),
+                ),
                 for (int i = 0; i < actions.length; i++) ...[
                   if (i > 0) const SizedBox(width: 16),
                   actions[i],
@@ -278,161 +346,138 @@ class ReferenceMaster extends StatelessWidget {
     );
   }
 
-  Widget sidebar(BuildContext context, {bool drawer = false}) => Container(
-    width: 240,
-    color: const Color(0xff121a27),
-    child: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 32, 20, 20),
-        children: [
-          Row(
+  Widget navRow({
+    Key? key,
+    required IconData icon,
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Material(
+      color: active ? bgRaised : Colors.transparent,
+      borderRadius: BorderRadius.circular(rControl),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(rControl),
+        onTap: onTap,
+        child: SizedBox(
+          height: 36,
+          child: Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(7),
-                child: Image.asset(
-                  'assets/branding/tm-icon.png',
-                  width: 32,
-                  height: 32,
+              Container(
+                width: 2,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: active ? accentMint : Colors.transparent,
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 20,
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: active ? textPrimary : textMuted,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text.rich(
-                      TextSpan(
-                        text: 'Trading',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 19,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: 'Master',
-                            style: TextStyle(fontWeight: FontWeight.normal),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    muted('YOUR TRADING JOURNAL', size: 9),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 38),
-          muted('WORKSPACE', size: 11),
-          const SizedBox(height: 12),
-          for (int i = 0; i < masterSections.length; i++) ...[
-            if (i == 4)
-              Padding(
-                padding: const EdgeInsets.only(top: 22, bottom: 12),
-                child: muted('분석 도구', size: 12),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: Material(
-                color: section == i
-                    ? const Color(0xff243c37)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(7),
-                child: InkWell(
-                  key: ValueKey('master-nav-$i'),
-                  borderRadius: BorderRadius.circular(7),
-                  onTap: () {
-                    if (drawer) Navigator.pop(context);
-                    onSection(i);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 13,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          icons[i],
-                          size: 19,
-                          color: section == i ? masterMint : masterMuted,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            masterSections[i],
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: section == i ? masterMint : masterMuted,
-                              fontWeight: section == i
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: active ? textPrimary : textSecondary,
+                    fontWeight: active ? FontWeight.w500 : FontWeight.w400,
                   ),
                 ),
               ),
-            ),
-          ],
-          const SizedBox(height: 30),
-          Container(
-            padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              color: const Color(0xff1b2932),
-              border: Border.all(color: masterBorder),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget sectionLabel(String text) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 8, left: 12),
+    child: Text(text, style: const TextStyle(fontSize: 12, color: textMuted)),
+  );
+
+  Widget sidebar(BuildContext context, {bool drawer = false}) => Container(
+    width: drawer ? 248 : 240,
+    decoration: const BoxDecoration(
+      color: bgDeepest,
+      border: Border(right: BorderSide(color: borderHairline)),
+    ),
+    child: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
               children: [
-                const Icon(
-                  Icons.verified_user_outlined,
-                  color: masterMint,
-                  size: 22,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(rChip),
+                  child: Image.asset(
+                    'assets/branding/tm-icon.png',
+                    width: 28,
+                    height: 28,
+                  ),
                 ),
-                const SizedBox(height: 13),
-                const Text(
-                  '기록이 만드는 나의 엣지',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Trading Master',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '개인 매매일지',
+                        style: TextStyle(fontSize: 12, color: textMuted),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                muted('결과보다 과정을 돌아보세요.', size: 12),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          TextButton.icon(
-            onPressed: () {
+          sectionLabel('워크스페이스'),
+          for (int i = 0; i < masterSections.length; i++) ...[
+            if (i == 4) sectionLabel('분석 도구'),
+            navRow(
+              key: ValueKey('master-nav-$i'),
+              icon: icons[i],
+              label: masterSections[i],
+              active: section == i,
+              onTap: () {
+                if (drawer) Navigator.pop(context);
+                onSection(i);
+              },
+            ),
+          ],
+          const SizedBox(height: 16),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+          navRow(
+            icon: Icons.settings_outlined,
+            label: '설정',
+            active: false,
+            onTap: () {
               if (drawer) Navigator.pop(context);
               onSettings();
             },
-            icon: const Icon(Icons.settings_outlined, size: 18),
-            label: const Text('설정'),
-          ),
-          const Divider(height: 36),
-          Row(
-            children: [
-              avatar(),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '나의 트레이딩 저널',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    muted('개인 워크스페이스', size: 11),
-                  ],
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -442,31 +487,35 @@ class ReferenceMaster extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
       final mobile = c.maxWidth < 760;
+      final edge = mobile
+          ? 16.0
+          : c.maxWidth < 1200
+          ? 24.0
+          : 32.0;
+      final contentWidth = c.maxWidth - (mobile ? 0 : 240);
+      final side = math.max(edge, (contentWidth - 1440) / 2);
+      final hasToolbar = ![5, 7].contains(section);
       return Scaffold(
+        backgroundColor: bgCanvas,
         drawer: mobile
-            ? Drawer(width: 240, child: sidebar(context, drawer: true))
+            ? Drawer(width: 248, child: sidebar(context, drawer: true))
             : null,
         body: Row(
           children: [
-            if (!mobile)
-              SizedBox(
-                width: c.maxWidth < 1200 ? 210 : 240,
-                child: sidebar(context),
-              ),
+            if (!mobile) sidebar(context),
             Expanded(
               child: Column(
                 children: [
                   Container(
-                    height: mobile ? 60 : 74,
+                    height: 56,
                     decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: masterBorder)),
+                      color: bgCanvas,
+                      border: Border(
+                        bottom: BorderSide(color: borderHairline),
+                      ),
                     ),
                     padding: EdgeInsets.symmetric(
-                      horizontal: mobile
-                          ? 18
-                          : c.maxWidth < 1200
-                          ? 24
-                          : 36,
+                      horizontal: mobile ? 8 : edge,
                     ),
                     child: Row(
                       children: [
@@ -475,49 +524,47 @@ class ReferenceMaster extends StatelessWidget {
                             builder: (c) => IconButton(
                               tooltip: '메뉴 열기',
                               onPressed: () => Scaffold.of(c).openDrawer(),
-                              icon: const Icon(Icons.menu),
+                              icon: const Icon(
+                                Icons.menu,
+                                size: 20,
+                                color: textSecondary,
+                              ),
                             ),
                           ),
-                        if (!mobile) muted('워크스페이스', size: 13),
-                        if (!mobile)
+                        if (!mobile) ...[
+                          const Text(
+                            '워크스페이스',
+                            style: TextStyle(fontSize: 13, color: textMuted),
+                          ),
                           const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
+                            padding: EdgeInsets.symmetric(horizontal: 8),
                             child: Icon(
                               Icons.chevron_right,
-                              size: 14,
-                              color: masterMuted,
+                              size: 16,
+                              color: textMuted,
                             ),
                           ),
+                        ],
                         Expanded(
                           child: Text(
                             journal == null ? masterSections[section] : '매매일지',
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Color(0xffb8c2d2),
+                              color: textPrimary,
                               fontSize: 13,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
-                        if (!mobile) ...[
-                          const Icon(
-                            Icons.verified_user_outlined,
-                            size: 14,
-                            color: masterMuted,
-                          ),
-                          const SizedBox(width: 7),
-                          muted('개인 저널', size: 12),
-                          const SizedBox(width: 14),
-                        ],
                         IconButton(
                           tooltip: '설정',
                           onPressed: onSettings,
                           icon: const Icon(
                             Icons.settings_outlined,
-                            size: 19,
-                            color: masterMuted,
+                            size: 18,
+                            color: textMuted,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        avatar(),
                       ],
                     ),
                   ),
@@ -528,20 +575,7 @@ class ReferenceMaster extends StatelessWidget {
                         key: ValueKey(
                           'master-body-$section-${journal != null}',
                         ),
-                        padding: EdgeInsets.fromLTRB(
-                          mobile
-                              ? 18
-                              : c.maxWidth < 1200
-                              ? 24
-                              : 36,
-                          mobile ? 25 : 37,
-                          mobile
-                              ? 18
-                              : c.maxWidth < 1200
-                              ? 24
-                              : 36,
-                          24,
-                        ),
+                        padding: EdgeInsets.fromLTRB(side, 24, side, 32),
                         children: [
                           if (journal != null)
                             journal!
@@ -556,82 +590,101 @@ class ReferenceMaster extends StatelessWidget {
                                     children: [
                                       Text(
                                         section == 0
-                                            ? 'PERFORMANCE OVERVIEW'
-                                            : 'TRADING JOURNAL',
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          letterSpacing: 1.8,
-                                          color: masterMint,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        section == 0
-                                            ? '나의 트레이딩, 한눈에.'
+                                            ? '대시보드'
                                             : masterSections[section],
                                         style: TextStyle(
-                                          fontSize: mobile ? 24 : 30,
-                                          fontWeight: FontWeight.w600,
-                                          letterSpacing: -.6,
+                                          fontSize: mobile ? 24 : 28,
+                                          fontWeight: FontWeight.w500,
+                                          letterSpacing: 0,
+                                          color: textPrimary,
+                                          height: 1.25,
                                         ),
                                       ),
-                                      const SizedBox(height: 10),
-                                      muted(
+                                      const SizedBox(height: 8),
+                                      Text(
                                         section == 0
-                                            ? '꾸준한 기록으로 성과를 확인하고, 나만의 매매 패턴을 발견하세요.'
+                                            ? '선택 기간의 실현 손익과 승률'
                                             : section == 7
-                                            ? '최초 위험은 고정하고, 차수별 CR과 E로 수익 반납 위험을 확인하세요.'
+                                            ? '최초 위험은 고정하고, 차수별 CR과 E로 수익 반납 위험을 확인하세요'
                                             : section == 5
-                                            ? '계좌별 고정 R 기준으로 청산 거래의 성과를 확인하세요.'
-                                            : '매매 기록을 바탕으로 거래 성과를 살펴보세요.',
-                                        size: mobile ? 12 : 14,
+                                            ? '계좌별 고정 R 기준으로 청산 거래의 성과를 확인하세요'
+                                            : '매매 기록을 바탕으로 거래 성과를 살펴보세요',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: textSecondary,
+                                          height: 1.5,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                if (![5, 7].contains(section))
-                                  FilledButton.icon(
-                                    onPressed: onNew,
-                                    icon: const Icon(Icons.add, size: 18),
-                                    label: const Text('거래 등록'),
+                                if (hasToolbar)
+                                  SizedBox(
+                                    height: 40,
+                                    child: FilledButton.icon(
+                                      onPressed: onNew,
+                                      icon: const Icon(Icons.add, size: 16),
+                                      label: const Text('거래 등록'),
+                                    ),
                                   ),
                               ],
                             ),
-                            const SizedBox(height: 27),
-                            if (![5, 7].contains(section)) toolbar(mobile),
-                            const SizedBox(height: 20),
-                            if (demo && ![5, 7].contains(section))
+                            const SizedBox(height: 24),
+                            if (hasToolbar) ...[
+                              toolbar(mobile),
+                              const SizedBox(height: 20),
+                            ],
+                            if (demo && hasToolbar)
                               Container(
                                 margin: const EdgeInsets.only(bottom: 20),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xff20372f),
-                                  border: Border.all(
-                                    color: const Color(0xff36534e),
-                                  ),
-                                  borderRadius: BorderRadius.circular(7),
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  4,
+                                  4,
+                                  4,
                                 ),
-                                child: Wrap(
-                                  spacing: 14,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                decoration: BoxDecoration(
+                                  color: bgSurface,
+                                  border: Border.all(color: borderStrong),
+                                  borderRadius: BorderRadius.circular(
+                                    rControl,
+                                  ),
+                                ),
+                                child: Row(
                                   children: [
-                                    const Icon(
-                                      Icons.info_outline,
-                                      size: 16,
-                                      color: masterMint,
-                                    ),
-                                    const Text(
-                                      '샘플 데이터 미리보기',
-                                      style: TextStyle(
-                                        color: masterMint,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12,
+                                    Container(
+                                      width: 2,
+                                      height: 16,
+                                      decoration: BoxDecoration(
+                                        color: accentMint,
+                                        borderRadius: BorderRadius.circular(1),
                                       ),
                                     ),
-                                    if (!mobile)
-                                      muted('실제 매매 성과가 아닙니다.', size: 12),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Wrap(
+                                        spacing: 12,
+                                        runSpacing: 2,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          const Text(
+                                            '샘플 데이터 미리보기',
+                                            style: TextStyle(
+                                              color: textPrimary,
+                                              fontWeight: FontWeight.w500,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          if (!mobile)
+                                            muted(
+                                              '실제 매매 성과가 아닙니다',
+                                              size: 12,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
                                     TextButton(
                                       onPressed: onReal,
                                       child: const Text('내 기록으로 전환 ›'),
@@ -642,15 +695,29 @@ class ReferenceMaster extends StatelessWidget {
                             if (error != null)
                               Container(
                                 margin: const EdgeInsets.only(bottom: 16),
-                                padding: const EdgeInsets.all(16),
-                                color: const Color(0xff3b252e),
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  8,
+                                  8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: semanticNeg.withValues(alpha: .1),
+                                  border: Border.all(
+                                    color: semanticNeg.withValues(alpha: .3),
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    rControl,
+                                  ),
+                                ),
                                 child: Row(
                                   children: [
                                     Expanded(
                                       child: Text(
                                         error!,
                                         style: const TextStyle(
-                                          color: masterRed,
+                                          color: semanticNeg,
+                                          fontSize: 13,
                                         ),
                                       ),
                                     ),
@@ -662,7 +729,10 @@ class ReferenceMaster extends StatelessWidget {
                                 ),
                               ),
                             if (loading && !demo)
-                              const LinearProgressIndicator(),
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 16),
+                                child: LinearProgressIndicator(),
+                              ),
                             if (section == 3 && openPositions != null)
                               openPositions!,
                             if ([5, 7].contains(section) &&
@@ -674,20 +744,35 @@ class ReferenceMaster extends StatelessWidget {
                                     ? '청산 완료 기록이 없습니다'
                                     : '아직 거래 기록이 없습니다',
                                 child: Padding(
-                                  padding: const EdgeInsets.all(30),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    32,
+                                    16,
+                                    32,
+                                    32,
+                                  ),
                                   child: Column(
                                     children: [
-                                      const Icon(
-                                        Icons.assignment_outlined,
-                                        size: 32,
-                                        color: masterMint,
+                                      Container(
+                                        width: 48,
+                                        height: 48,
+                                        decoration: BoxDecoration(
+                                          color: bgRaised,
+                                          borderRadius: BorderRadius.circular(
+                                            rCard,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.assignment_outlined,
+                                          size: 24,
+                                          color: textMuted,
+                                        ),
                                       ),
-                                      const SizedBox(height: 18),
-                                      muted('첫 거래를 등록하고 나의 매매 패턴을 발견해보세요.'),
-                                      const SizedBox(height: 18),
+                                      const SizedBox(height: 16),
+                                      muted('첫 거래를 등록하면 성과 지표가 집계됩니다.'),
+                                      const SizedBox(height: 16),
                                       FilledButton.icon(
                                         onPressed: onNew,
-                                        icon: const Icon(Icons.add),
+                                        icon: const Icon(Icons.add, size: 16),
                                         label: const Text('첫 거래 등록'),
                                       ),
                                     ],
@@ -707,26 +792,38 @@ class ReferenceMaster extends StatelessWidget {
                                 demo: demo,
                               ),
                           ],
-                          const SizedBox(height: 20),
-                          const Divider(),
+                          const SizedBox(height: 32),
+                          const Divider(height: 1),
+                          const SizedBox(height: 16),
                           Row(
                             children: [
-                              const Icon(
-                                Icons.diamond_outlined,
-                                size: 15,
-                                color: masterMuted,
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(rSm),
+                                child: Image.asset(
+                                  'assets/branding/tm-icon.png',
+                                  width: 16,
+                                  height: 16,
+                                ),
                               ),
                               const SizedBox(width: 8),
-                              muted('Trading Master', size: 12),
-                              if (!mobile) ...[
-                                const SizedBox(width: 20),
-                                Expanded(
-                                  child: muted(
-                                    '나의 매매 기록과 행동을 돌아보기 위한 저널입니다.',
-                                    size: 12,
+                              const Text(
+                                'Trading Master',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: textSecondary,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              const Expanded(
+                                child: Text(
+                                  '개인 매매 기록·복기 저널',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: textMuted,
                                   ),
                                 ),
-                              ],
+                              ),
                             ],
                           ),
                         ],
@@ -743,58 +840,65 @@ class ReferenceMaster extends StatelessWidget {
   );
 }
 
-class MasterDiamond extends StatelessWidget {
-  final double size;
-  const MasterDiamond({super.key, this.size = 23});
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: CustomPaint(painter: _DiamondPainter()),
+/// Small status label. Neutral by default; tinted when a color is passed.
+Widget badge(String text, {Color color = masterMuted}) {
+  final neutral = color == masterMuted;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: neutral ? bgRaised : color.withValues(alpha: .12),
+      border: neutral ? Border.all(color: borderHairline) : null,
+      borderRadius: BorderRadius.circular(rSm),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: neutral ? textSecondary : color,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
   );
 }
 
-class _DiamondPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(size.width / 2, 2)
-      ..lineTo(size.width - 2, size.height / 2)
-      ..lineTo(size.width / 2, size.height - 2)
-      ..lineTo(2, size.height / 2)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = masterMint
-        ..strokeWidth = 1.8
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
+/// Keeps table dividers on the hairline regardless of the host theme.
+Widget _hairlineTable(BuildContext context, Widget child) => Theme(
+  data: Theme.of(context).copyWith(
+    dividerColor: borderHairline,
+    dividerTheme: const DividerThemeData(color: borderHairline),
+  ),
+  child: child,
+);
 
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-Widget avatar() => const CircleAvatar(
-  radius: 17,
-  backgroundColor: Color(0xff293948),
-  child: Text(
-    'ME',
-    style: TextStyle(
-      fontSize: 11,
-      color: Color(0xffb7d3c7),
-      fontWeight: FontWeight.w700,
+/// Stretches a table edge-to-edge on wide panels and scrolls on phones.
+Widget _fullWidth(Widget table) => LayoutBuilder(
+  builder: (context, c) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minWidth: c.maxWidth),
+      child: _hairlineTable(context, table),
     ),
   ),
 );
-Widget badge(String text, {Color color = masterMuted}) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-  decoration: BoxDecoration(
-    color: color.withValues(alpha: .12),
-    borderRadius: BorderRadius.circular(4),
-  ),
-  child: Text(text, style: TextStyle(color: color, fontSize: 11)),
+
+const _headingStyle = TextStyle(
+  color: textMuted,
+  fontSize: 12,
+  fontWeight: FontWeight.w500,
+  fontFamily: appFontFamily,
+  fontFamilyFallback: appFontFallback,
+);
+const _cellStyle = TextStyle(
+  color: textPrimary,
+  fontSize: 13,
+  fontFamily: appFontFamily,
+  fontFamilyFallback: appFontFallback,
+  fontFeatures: appTabular,
+);
+final _rowHover = WidgetStateProperty.resolveWith<Color?>(
+  (states) => states.contains(WidgetState.hovered)
+      ? textPrimary.withValues(alpha: .03)
+      : null,
 );
 
 class MasterTradeTable extends StatelessWidget {
@@ -809,37 +913,27 @@ class MasterTradeTable extends StatelessWidget {
     this.compact = false,
   });
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: DataTable(
-      columnSpacing: 22,
+  Widget build(BuildContext context) => _fullWidth(
+    DataTable(
+      columnSpacing: 24,
       horizontalMargin: 20,
-      dataRowMinHeight: 74,
-      dataRowMaxHeight: 78,
-      headingRowHeight: 42,
-      headingTextStyle: const TextStyle(
-        color: masterMuted,
-        fontSize: 12,
-        fontFamily: 'DMSans',
-        fontFamilyFallback: ['NotoSansKR'],
-      ),
-      dataTextStyle: const TextStyle(
-        color: Color(0xffc7d1df),
-        fontSize: 13,
-        fontFamily: 'DMSans',
-        fontFamilyFallback: ['NotoSansKR'],
-      ),
-      dividerThickness: .5,
+      dataRowMinHeight: 56,
+      dataRowMaxHeight: 60,
+      headingRowHeight: 40,
+      headingTextStyle: _headingStyle,
+      dataTextStyle: _cellStyle,
+      dividerThickness: 1,
+      dataRowColor: _rowHover,
       columns: [
         const DataColumn(label: Text('종목 / 청산일')),
         if (!compact) ...const [
           DataColumn(label: Text('진입일')),
-          DataColumn(label: Text('보유기간')),
-          DataColumn(label: Text('매수금액')),
+          DataColumn(label: Text('보유기간'), numeric: true),
+          DataColumn(label: Text('매수금액'), numeric: true),
         ],
         ...const [
-          DataColumn(label: Text('실현 손익')),
-          DataColumn(label: Text('수익률')),
+          DataColumn(label: Text('실현 손익'), numeric: true),
+          DataColumn(label: Text('수익률'), numeric: true),
           DataColumn(label: Text('거래 구분')),
           DataColumn(label: Text('매매일지')),
           DataColumn(label: Text('')),
@@ -852,18 +946,27 @@ class MasterTradeTable extends StatelessWidget {
             cells: [
               DataCell(
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 30,
+                      width: 32,
                       height: 32,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xff243346),
-                        borderRadius: BorderRadius.circular(6),
+                        color: bgRaised,
+                        border: Border.all(color: borderHairline),
+                        borderRadius: BorderRadius.circular(rControl),
                       ),
-                      child: Text(t.ticker.substring(0, 1)),
+                      child: Text(
+                        t.ticker.isEmpty ? '?' : t.ticker.substring(0, 1),
+                        style: const TextStyle(
+                          color: textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -871,26 +974,41 @@ class MasterTradeTable extends StatelessWidget {
                         Text(
                           t.ticker,
                           style: const TextStyle(
-                            color: masterMint,
-                            fontWeight: FontWeight.w600,
+                            color: textPrimary,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(height: 7),
-                        muted(t.exit, size: 11),
+                        const SizedBox(height: 2),
+                        Text(
+                          t.exit,
+                          style: const TextStyle(
+                            color: textMuted,
+                            fontSize: 12,
+                            fontFeatures: appTabular,
+                          ),
+                        ),
                       ],
                     ),
                   ],
                 ),
               ),
               if (!compact) ...[
-                DataCell(Text(t.entry.isEmpty ? '—' : t.entry)),
+                DataCell(
+                  Text(
+                    t.entry.isEmpty ? '—' : t.entry,
+                    style: const TextStyle(color: textSecondary),
+                  ),
+                ),
                 DataCell(Text('${holding(t) ?? '—'}일')),
                 DataCell(Text(masterWon(t.buy))),
               ],
               DataCell(
                 Text(
                   '${t.pnl > 0 ? '+' : ''}${masterWon(t.pnl)}',
-                  style: TextStyle(color: masterSign(t.pnl)),
+                  style: TextStyle(
+                    color: masterSign(t.pnl),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               DataCell(
@@ -900,16 +1018,19 @@ class MasterTradeTable extends StatelessWidget {
                 ),
               ),
               DataCell(
-                badge(
-                  (t.extra['tags'] as List? ?? []).isEmpty ? '정상 거래' : '실수 기록',
-                  color: (t.extra['tags'] as List? ?? []).isEmpty
-                      ? masterMint
-                      : const Color(0xffd7c58d),
-                ),
+                (t.extra['tags'] as List? ?? []).isEmpty
+                    ? badge('정상 거래')
+                    : badge('실수 기록', color: semanticWarn),
               ),
               DataCell(
                 TextButton(
                   onPressed: () => onJournal(t),
+                  style: TextButton.styleFrom(
+                    foregroundColor: textSecondary,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   child: Text(t.memo.trim().isEmpty ? '복기 작성' : '복기 보기'),
                 ),
               ),
@@ -919,8 +1040,8 @@ class MasterTradeTable extends StatelessWidget {
                   onPressed: () => onEdit(t),
                   icon: const Icon(
                     Icons.edit_outlined,
-                    size: 15,
-                    color: masterMuted,
+                    size: 16,
+                    color: textMuted,
                   ),
                 ),
               ),
@@ -989,73 +1110,71 @@ class _MasterAnalysisState extends State<MasterAnalysis> {
           value: '${m.net > 0 ? '+' : ''}${masterWon(m.net)}',
           caption:
               '총 매수금액 ${masterWon(widget.trades.fold<double>(0, (a, t) => a + t.buy))}',
-          icon: Icons.account_balance_wallet_outlined,
-          color: masterSign(m.net),
+          color: m.net == 0 ? null : masterSign(m.net),
         ),
         MasterCard(
           label: '전체 승률',
           value: '${m.winRate.toStringAsFixed(1)}%',
           caption:
               '${m.wins.length}회 수익 · ${m.losses.length}회 손실 · ${m.n - m.wins.length - m.losses.length}회 본전',
-          icon: Icons.track_changes_outlined,
         ),
         MasterCard(
           label: 'Profit Factor',
           value: ratio(m.profitFactor),
           caption: '총 수익금 ÷ 총 손실금',
-          icon: Icons.monitor_heart_outlined,
         ),
         MasterCard(
           label: '거래당 기대수익률',
           value: masterPct(m.expectancy),
           caption: '평균 손익 ${masterWon(m.n == 0 ? 0 : m.net / m.n)}',
-          icon: Icons.trending_up,
-          color: masterSign(m.expectancy),
+          color: m.expectancy == 0 ? null : masterSign(m.expectancy),
         ),
       ]),
       pair(
         MasterPanel(
           title: '누적 손익',
-          caption: '청산일 기준 실현 손익의 흐름',
-          action: muted('● 누적 손익', size: 11),
-          child: Column(
+          caption: '청산일 기준 실현 손익 · 전체 ${m.n}건',
+          action: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${m.net > 0 ? '+' : ''}${masterWon(m.net)}',
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    muted('전체 ${m.n}건', size: 12),
-                  ],
+              Container(
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                  color: accentMint,
+                  shape: BoxShape.circle,
                 ),
               ),
-              MasterChart(points: curve),
+              const SizedBox(width: 6),
+              const Text(
+                '누적 손익',
+                style: TextStyle(fontSize: 12, color: textMuted),
+              ),
             ],
           ),
+          child: MasterChart(points: curve),
         ),
         MasterPanel(
           title: '월별 손익',
-          caption: '월별 수익과 손실을 비교하세요',
-          action: muted('KRW', size: 10),
-          child: MasterChart(points: groupedPoints(7), bars: true, height: 336),
+          caption: '월별 수익과 손실 비교',
+          action: const Text(
+            '원',
+            style: TextStyle(fontSize: 12, color: textMuted),
+          ),
+          child: MasterChart(points: groupedPoints(7), bars: true),
         ),
+        left: 1.85,
       ),
       MasterPanel(
         title: '최근 거래',
-        caption: '거래를 클릭하면 해당 매매일지가 열립니다.',
+        caption: '거래를 클릭하면 해당 매매일지가 열립니다',
         action: TextButton(
           onPressed: () => widget.onSection(3),
+          style: TextButton.styleFrom(
+            foregroundColor: textSecondary,
+            minimumSize: const Size(0, 32),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
           child: const Text('전체 보기 ›'),
         ),
         child: table(m.ordered.reversed.take(5).toList(), compact: true),
@@ -1064,12 +1183,12 @@ class _MasterAnalysisState extends State<MasterAnalysis> {
         MasterCard(
           label: '평균 수익률',
           value: '+${m.averageWin.toStringAsFixed(2)}%',
-          color: masterMint,
+          color: semanticPos,
         ),
         MasterCard(
           label: '평균 손실률',
           value: '−${m.averageLoss.toStringAsFixed(2)}%',
-          color: masterRed,
+          color: semanticNeg,
         ),
         MasterCard(
           label: '평균 수익금',
@@ -1166,8 +1285,9 @@ class _MasterAnalysisState extends State<MasterAnalysis> {
         : null;
     return MasterPanel(
       title: '수익률 구간별 성과',
-      caption: '구간은 하한 포함, 상한 미포함입니다.',
+      caption: '구간은 하한 포함, 상한 미포함입니다',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!compact)
             MasterChart(
@@ -1180,8 +1300,15 @@ class _MasterAnalysisState extends State<MasterAnalysis> {
             ),
           if (!compact)
             Padding(
-              padding: const EdgeInsets.all(18),
-              child: muted('수익률 왜도 (Skewness): ${ratio(skew)}'),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Text(
+                '수익률 왜도 (Skewness): ${ratio(skew)}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: textSecondary,
+                  fontFeatures: appTabular,
+                ),
+              ),
             ),
           horizontalTable(
             ['수익률 구간', '거래수', '총 손익', '평균 수익률'],
@@ -1234,7 +1361,7 @@ class _MasterAnalysisState extends State<MasterAnalysis> {
   Widget rView() => MasterPanel(
     title: '최초 위험 기준 R 분석',
     child: Padding(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: muted('기준 정보 부족 · 최초 매수가, 손절가, 수량이 있는 포지션 사이클만 R을 계산합니다.'),
     ),
   );
@@ -1248,13 +1375,14 @@ class _MasterAnalysisState extends State<MasterAnalysis> {
       title: '청산 완료 거래',
       caption: '보유 거래는 위에서 관리하고, 청산 거래를 클릭해 복기하세요. 종목·계좌·태그·메모로 검색할 수 있습니다.',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: TextFormField(
               initialValue: widget.query,
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search, size: 17),
+                prefixIcon: Icon(Icons.search, size: 16),
                 hintText: '종목·계좌·메모 검색',
               ),
               onChanged: widget.onSearch,
@@ -1270,23 +1398,37 @@ class _MasterAnalysisState extends State<MasterAnalysis> {
                 )
                 .toList(),
           ),
+          const SizedBox(height: 8),
           for (final t in m.ordered.reversed.take(5))
             ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: const Border(),
+              collapsedShape: const Border(),
               title: Text(
                 '${t.ticker} · ${t.exit} 복기 메모',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 13, color: textPrimary),
               ),
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: muted(t.memo.isEmpty ? '메모 없음' : t.memo),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: muted(t.memo.isEmpty ? '메모 없음' : t.memo),
+                  ),
                 ),
-                TextButton(
-                  onPressed: () => widget.onJournal(t),
-                  child: const Text('매매일지 열기'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => widget.onJournal(t),
+                      child: const Text('매매일지 열기'),
+                    ),
+                  ),
                 ),
               ],
             ),
+          const SizedBox(height: 8),
         ],
       ),
     ),
@@ -1297,6 +1439,9 @@ class _MasterAnalysisState extends State<MasterAnalysis> {
   };
 }
 
+const _signedHeadings = {'총 손익', '기대수익률', '평균 수익률', '손익'};
+const _summaryRow = '전체 합계 / 지표';
+
 Widget horizontalTable(
   List<String> headings,
   List<List<String>> rows, {
@@ -1304,27 +1449,56 @@ Widget horizontalTable(
 }) => Column(
   crossAxisAlignment: CrossAxisAlignment.stretch,
   children: [
-    SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
+    _fullWidth(
+      DataTable(
         columnSpacing: 24,
         horizontalMargin: 20,
-        headingTextStyle: const TextStyle(
-          color: masterMuted,
-          fontSize: 12,
-          fontFamily: 'DMSans',
-          fontFamilyFallback: ['NotoSansKR'],
-        ),
-        dataTextStyle: const TextStyle(
-          fontSize: 13,
-          color: Color(0xffc7d1df),
-          fontFamily: 'DMSans',
-          fontFamilyFallback: ['NotoSansKR'],
-        ),
-        columns: [for (final h in headings) DataColumn(label: Text(h))],
+        headingRowHeight: 40,
+        dataRowMinHeight: 44,
+        dataRowMaxHeight: 52,
+        dividerThickness: 1,
+        headingTextStyle: _headingStyle,
+        dataTextStyle: _cellStyle,
+        columns: [
+          for (int i = 0; i < headings.length; i++)
+            DataColumn(label: Text(headings[i]), numeric: i > 0),
+        ],
         rows: [
           for (final row in rows)
-            DataRow(cells: [for (final v in row) DataCell(Text(v))]),
+            () {
+              final summary = row.isNotEmpty && row.first == _summaryRow;
+              return DataRow(
+                color: summary
+                    ? const WidgetStatePropertyAll<Color?>(bgRaised)
+                    : _rowHover,
+                cells: [
+                  for (int i = 0; i < row.length; i++)
+                    DataCell(
+                      Text(
+                        row[i],
+                        style: TextStyle(
+                          fontWeight: summary
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                          color:
+                              i > 0 &&
+                                  i < headings.length &&
+                                  _signedHeadings.contains(headings[i])
+                              ? row[i].startsWith('+')
+                                    ? semanticPos
+                                    : row[i].startsWith('−') ||
+                                          row[i].startsWith('-')
+                                    ? semanticNeg
+                                    : textPrimary
+                              : i == 0 && !summary
+                              ? textSecondary
+                              : textPrimary,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            }(),
         ],
       ),
     ),
@@ -1362,22 +1536,41 @@ class MasterChart extends StatefulWidget {
 }
 
 class _MasterChartState extends State<MasterChart> {
+  static const _padLeft = 8.0, _padRight = 16.0;
   int? selected;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
       void point(double x) {
-        if (widget.points.isEmpty) return;
+        final n = widget.points.length;
+        if (n == 0) return;
+        final plot = math.max(
+          1.0,
+          c.maxWidth -
+              _padLeft -
+              _padRight -
+              MasterChartPainter.left -
+              MasterChartPainter.right,
+        );
+        final t = (x - MasterChartPainter.left) / plot;
         setState(
           () => selected =
-              ((x - 62) / (c.maxWidth - 84) * (widget.points.length - 1))
-                  .round()
-                  .clamp(0, widget.points.length - 1),
+              (widget.bars ? (t * n).floor() : (t * (n - 1)).round()).clamp(
+                0,
+                n - 1,
+              ),
         );
       }
 
+      final p = selected != null && selected! < widget.points.length
+          ? widget.points[selected!]
+          : null;
       return Padding(
-        padding: const EdgeInsets.only(left: 6, right: 12, bottom: 10),
+        padding: const EdgeInsets.only(
+          left: _padLeft,
+          right: _padRight,
+          bottom: 8,
+        ),
         child: Column(
           children: [
             MouseRegion(
@@ -1403,19 +1596,32 @@ class _MasterChartState extends State<MasterChart> {
               ),
             ),
             SizedBox(
-              height: 26,
-              child: selected != null && selected! < widget.points.length
-                  ? Text(
-                      '${widget.points[selected!].label}: ${widget.percent
-                          ? masterPct(widget.points[selected!].value)
-                          : widget.count
-                          ? widget.points[selected!].value.round().toString()
-                          : widget.reference != null
-                          ? ratio(widget.points[selected!].value)
-                          : masterWon(widget.points[selected!].value)}',
-                      style: const TextStyle(fontSize: 12, color: masterMint),
-                    )
-                  : const SizedBox(),
+              height: 24,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: MasterChartPainter.left,
+                  ),
+                  child: p == null
+                      ? const SizedBox()
+                      : Text(
+                          '${p.label}: ${widget.percent
+                              ? masterPct(p.value)
+                              : widget.count
+                              ? p.value.round().toString()
+                              : widget.reference != null
+                              ? ratio(p.value)
+                              : masterWon(p.value)}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: textPrimary,
+                            fontFeatures: appTabular,
+                          ),
+                        ),
+                ),
+              ),
             ),
           ],
         ),
@@ -1425,6 +1631,7 @@ class _MasterChartState extends State<MasterChart> {
 }
 
 class MasterChartPainter extends CustomPainter {
+  static const left = 56.0, right = 8.0, top = 16.0, bottomAxis = 36.0;
   final List<ChartPoint> points;
   final bool bars, scatter, percent, count;
   final double? reference;
@@ -1438,44 +1645,80 @@ class MasterChartPainter extends CustomPainter {
     this.reference,
     this.selected,
   });
-  void text(
-    Canvas canvas,
-    String s,
-    Offset p, {
-    TextAlign align = TextAlign.left,
-  }) {
-    final t = TextPainter(
-      text: TextSpan(
-        text: s,
-        style: const TextStyle(
-          fontSize: 10,
-          color: masterMuted,
-          fontFamily: 'DMSans',
-          fontFamilyFallback: ['NotoSansKR'],
-        ),
+
+  TextPainter _label(String s) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: const TextStyle(
+        fontSize: 11,
+        color: textMuted,
+        fontFamily: appFontFamily,
+        fontFamilyFallback: appFontFallback,
+        fontFeatures: appTabular,
       ),
-      textDirection: TextDirection.ltr,
-      textAlign: align,
-      maxLines: 1,
-    )..layout(maxWidth: 120);
-    t.paint(canvas, p);
+    ),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+  )..layout(maxWidth: 120);
+
+  /// 1, 2, 2.5 or 5 × 10^n so axis labels stay round.
+  static double niceStep(double range, {int target = 4}) {
+    if (!(range > 0) || !range.isFinite) return 1;
+    final raw = range / target;
+    final magnitude = math
+        .pow(10, (math.log(raw) / math.ln10).floor())
+        .toDouble();
+    final norm = raw / magnitude;
+    final step = norm <= 1
+        ? 1.0
+        : norm <= 2
+        ? 2.0
+        : norm <= 2.5
+        ? 2.5
+        : norm <= 5
+        ? 5.0
+        : 10.0;
+    return step * magnitude;
+  }
+
+  String _trim(double v, int digits) {
+    final s = v.toStringAsFixed(digits);
+    return s.contains('.') ? s.replaceFirst(RegExp(r'\.?0+$'), '') : s;
+  }
+
+  String _group(double v) => v
+      .round()
+      .toString()
+      .replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+
+  String axis(double v) {
+    if (v.abs() < 1e-9) return percent ? '0%' : '0';
+    final sign = v < 0 ? '−' : '';
+    final a = v.abs();
+    if (percent) return '$sign${_trim(a, 1)}%';
+    if (count) return '$sign${a.round()}';
+    if (a >= 10000) return '$sign${_trim(a / 10000, 1)}만';
+    return '$sign${_group(a)}';
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
-    const left = 56.0, top = 16.0;
-    final width = math.max(1.0, size.width - left - 12),
-        height = size.height - 52;
+    final width = math.max(1.0, size.width - left - right),
+        height = math.max(1.0, size.height - top - bottomAxis);
     double low = math.min(0, points.map((p) => p.value).reduce(math.min)),
         high = math.max(0, points.map((p) => p.value).reduce(math.max));
     if (reference != null) high = math.max(high, reference!);
-    if (high == low) {
-      high = low + 1;
-    }
-    final pad = (high - low) * .12;
-    high += pad;
+    if (high == low) high = low + 1;
+    // Headroom so bars and markers never touch the panel edge.
+    final pad = (high - low) * .08;
+    if (high > 0) high += pad;
     if (low < 0) low -= pad;
+    var step = niceStep(high - low);
+    if (count) step = math.max(1.0, step.ceilToDouble());
+    high = (high / step).ceil() * step;
+    low = (low / step).floor() * step;
+    if (high == low) high = low + step;
     double y(double value) => top + (high - value) / (high - low) * height;
     double x(int i) =>
         left +
@@ -1484,72 +1727,85 @@ class MasterChartPainter extends CustomPainter {
                 : (points.length == 1 ? 0.5 : i / (points.length - 1))) *
             width;
     final grid = Paint()
-      ..color = masterBorder
-      ..strokeWidth = .6;
-    for (int i = 0; i < 5; i++) {
-      final yy = top + i / 4 * height;
-      for (double xx = left; xx < left + width; xx += 8) {
-        canvas.drawLine(
-          Offset(xx, yy),
-          Offset(math.min(xx + 3, left + width), yy),
-          grid,
-        );
+      ..color = borderHairline
+      ..strokeWidth = 1;
+    final ticks = ((high - low) / step).round();
+    for (int i = 0; i <= ticks; i++) {
+      final v = low + i * step;
+      final yy = y(v).roundToDouble() + .5;
+      if (v.abs() > step * 1e-6) {
+        canvas.drawLine(Offset(left, yy), Offset(left + width, yy), grid);
       }
-      final v = high - i / 4 * (high - low);
-      text(
-        canvas,
-        percent
-            ? '${v.toStringAsFixed(0)}%'
-            : count
-            ? v.toStringAsFixed(0)
-            : v.abs() >= 10000
-            ? '${(v / 10000).toStringAsFixed(0)}만'
-            : v.toStringAsFixed(1),
-        Offset(2, yy - 5),
-      );
+      final t = _label(axis(v));
+      t.paint(canvas, Offset(left - 8 - t.width, yy - t.height / 2));
     }
+    final zero = y(0).roundToDouble() + .5;
     canvas.drawLine(
-      Offset(left, y(0)),
-      Offset(left + width, y(0)),
+      Offset(left, zero),
+      Offset(left + width, zero),
       Paint()
-        ..color = const Color(0xff445066)
-        ..strokeWidth = .7,
+        ..color = borderStrong
+        ..strokeWidth = 1,
     );
     if (reference != null) {
       final yy = y(reference!);
-      for (double xx = left; xx < left + width; xx += 10) {
+      final dash = Paint()
+        ..color = semanticWarn.withValues(alpha: .8)
+        ..strokeWidth = 1;
+      for (double xx = left; xx < left + width; xx += 8) {
         canvas.drawLine(
           Offset(xx, yy),
-          Offset(math.min(xx + 5, left + width), yy),
-          Paint()..color = const Color(0xffd7c58d),
+          Offset(math.min(xx + 4, left + width), yy),
+          dash,
         );
       }
     }
     if (bars) {
-      final w = math.min(36.0, width / points.length * .65);
+      final w = math.min(32.0, width / points.length * .6);
+      int tallest = 0;
+      for (int i = 1; i < points.length; i++) {
+        if (points[i].value > points[tallest].value) tallest = i;
+      }
+      const r = Radius.circular(2);
       for (int i = 0; i < points.length; i++) {
+        final v = points[i].value;
+        if (v == 0) continue;
         final rect = Rect.fromLTRB(
           x(i) - w / 2,
-          math.min(y(0), y(points[i].value)),
+          math.min(y(0), y(v)),
           x(i) + w / 2,
-          math.max(y(0), y(points[i].value)),
+          math.max(y(0), y(v)),
         );
+        final up = v > 0;
         canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, const Radius.circular(3)),
-          Paint()..color = masterSign(points[i].value),
+          RRect.fromRectAndCorners(
+            rect,
+            topLeft: up ? r : Radius.zero,
+            topRight: up ? r : Radius.zero,
+            bottomLeft: up ? Radius.zero : r,
+            bottomRight: up ? Radius.zero : r,
+          ),
+          Paint()
+            ..color = count
+                ? (i == tallest || i == selected
+                      ? accentMint.withValues(alpha: .85)
+                      : textMuted.withValues(alpha: .42))
+                : up
+                ? semanticPos
+                : semanticNeg,
         );
       }
     } else if (scatter) {
       for (int i = 0; i < points.length; i++) {
         canvas.drawCircle(
           Offset(x(i), y(points[i].value)),
-          4,
+          3.5,
           Paint()
             ..color = points[i].value >= (reference ?? double.infinity)
-                ? masterMint
+                ? semanticPos
                 : points[i].value > 0
-                ? const Color(0xffd7c58d)
-                : masterRed,
+                ? semanticWarn
+                : semanticNeg,
         );
       }
     } else {
@@ -1572,43 +1828,58 @@ class MasterChartPainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              masterMint.withValues(alpha: .22),
-              masterMint.withValues(alpha: 0),
+              accentMint.withValues(alpha: .14),
+              accentMint.withValues(alpha: 0),
             ],
           ).createShader(Rect.fromLTWH(left, top, width, height)),
       );
       canvas.drawPath(
         path,
         Paint()
-          ..color = masterMint
+          ..color = accentMint
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5,
+          ..strokeWidth = 2
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
       );
     }
-    final ticks = bars && points.length <= 7
+    final labels = bars && points.length <= 7
         ? List.generate(points.length, (i) => i)
         : <int>{0, (points.length / 2).floor(), points.length - 1}.toList();
-    for (final i in ticks) {
+    for (final i in labels) {
       final label = points[i].label.length > 13
           ? points[i].label.substring(points[i].label.length - 10)
           : points[i].label;
-      text(
+      final t = _label(label);
+      t.paint(
         canvas,
-        label,
-        Offset((x(i) - 24).clamp(left, left + width - 55), top + height + 13),
+        Offset(
+          (x(i) - t.width / 2).clamp(left, math.max(left, size.width - t.width)),
+          top + height + 12,
+        ),
       );
     }
     if (selected != null && selected! < points.length) {
+      final xx = x(selected!);
       canvas.drawLine(
-        Offset(x(selected!), top),
-        Offset(x(selected!), top + height),
-        Paint()..color = masterMuted.withValues(alpha: .4),
+        Offset(xx, top),
+        Offset(xx, top + height),
+        Paint()
+          ..color = borderStrong
+          ..strokeWidth = 1,
       );
-      canvas.drawCircle(
-        Offset(x(selected!), y(points[selected!].value)),
-        4,
-        Paint()..color = masterMint,
-      );
+      if (!bars) {
+        final c = Offset(xx, y(points[selected!].value));
+        canvas.drawCircle(c, 4, Paint()..color = textPrimary);
+        canvas.drawCircle(
+          c,
+          4,
+          Paint()
+            ..color = bgSurface
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+      }
     }
   }
 

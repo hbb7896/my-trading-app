@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 import 'main.dart' show JournalScreen;
 import 'trading_master.dart';
 
@@ -26,13 +27,25 @@ class _AppWorkspaceState extends State<AppWorkspace> {
         TradingMasterScreen(api: widget.api),
       ],
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: selected,
-      onDestinationSelected: (value) => setState(() => selected = value),
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.show_chart), label: '트렌드랩'),
-        NavigationDestination(icon: Icon(Icons.insights), label: '트레이딩 마스터'),
-      ],
+    bottomNavigationBar: DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: borderHairline)),
+      ),
+      child: NavigationBar(
+        selectedIndex: selected,
+        onDestinationSelected: (value) => setState(() => selected = value),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.show_chart_rounded),
+            label: '트렌드랩',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.space_dashboard_outlined),
+            selectedIcon: Icon(Icons.space_dashboard),
+            label: '트레이딩 마스터',
+          ),
+        ],
+      ),
     ),
   );
 }

@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 import 'master_reference.dart';
 
 class MasterImportDialog extends StatefulWidget {
@@ -152,14 +153,10 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'IMPORT YOUR TRADES',
-                  style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 1.5,
-                    color: masterMint,
-                  ),
+                  '데이터 가져오기',
+                  style: TextStyle(fontSize: 12, color: textMuted),
                 ),
-                SizedBox(height: 8),
+                SizedBox(height: 4),
                 Text('키움 거래내역 가져오기'),
               ],
             ),
@@ -185,11 +182,32 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                 runSpacing: 8,
                 children: [
                   for (int i = 0; i < 3; i++)
-                    Text(
-                      '${i + 1}  ${['파일 선택', '열 확인', '등록 미리보기'][i]}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: stage >= i ? masterMint : masterMuted,
+                    Container(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: stage == i
+                                ? accentMint
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        '${i + 1}  ${['파일 선택', '열 확인', '등록 미리보기'][i]}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: stage == i
+                              ? textPrimary
+                              : stage > i
+                              ? textSecondary
+                              : textMuted,
+                          fontWeight: stage == i
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                          fontFeatures: appTabular,
+                        ),
                       ),
                     ),
                 ],
@@ -199,51 +217,65 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(error!, style: const TextStyle(color: masterRed)),
+                  child: Text(
+                    error!,
+                    style: const TextStyle(color: semanticNeg, fontSize: 13),
+                  ),
                 ),
               if (stage == 0) ...[
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
-                    vertical: 30,
-                    horizontal: 18,
+                    vertical: 32,
+                    horizontal: 20,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xff182d31),
-                    border: Border.all(color: const Color(0xff567067)),
-                    borderRadius: BorderRadius.circular(10),
+                    color: bgDeepest,
+                    border: Border.all(color: borderStrong),
+                    borderRadius: BorderRadius.circular(rCard),
                   ),
                   child: Column(
                     children: [
-                      const Icon(
-                        Icons.table_chart_outlined,
-                        size: 44,
-                        color: masterMint,
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: bgRaised,
+                          borderRadius: BorderRadius.circular(rCard),
+                        ),
+                        child: const Icon(
+                          Icons.table_chart_outlined,
+                          size: 24,
+                          color: textSecondary,
+                        ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       const Text(
                         '엑셀 파일을 선택하세요',
                         style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       muted('키움증권에서 내려받은 .xlsx · .xls · .csv'),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       OutlinedButton.icon(
                         onPressed: busy ? null : pick,
-                        icon: const Icon(Icons.upload_file, size: 18),
+                        icon: const Icon(Icons.upload_file, size: 16),
                         label: const Text('파일 선택'),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       muted('최대 5MB · 거래내역 5,000행 · 암호가 없는 파일', size: 12),
                     ],
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text('이런 내역을 불러올 수 있습니다'),
-                const SizedBox(height: 10),
+                const Text(
+                  '이런 내역을 불러올 수 있습니다',
+                  style: TextStyle(fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 8),
                 muted(
                   '실현손익 내역: 종목명, 청산일, 매수금액, 매도금액 또는 실현손익\n체결 내역: 종목명, 거래일, 매수·매도 구분, 수량, 체결금액 또는 단가\n원본 파일은 서버에 보관하지 않습니다. 확인한 거래 정보만 저장합니다.',
                 ),
@@ -253,18 +285,24 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                   children: [
                     const Icon(
                       Icons.table_chart_outlined,
-                      color: masterMint,
+                      color: textSecondary,
                       size: 20,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(name ?? '')),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        name ?? '',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                    ),
                     TextButton(
                       onPressed: busy ? null : () => setState(() => stage = 0),
                       child: const Text('다른 파일'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   initialValue: report!['sheet'],
                   decoration: const InputDecoration(labelText: '시트'),
@@ -276,7 +314,7 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                       ? null
                       : (s) => preview(reset: true, sheet: s),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
                   key: ValueKey('${report!['sheet']}-${report!['header']}'),
                   initialValue: report!['header'] as int,
@@ -289,7 +327,7 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                       ? null
                       : (v) => preview(header: v, mapping: {}),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   key: ValueKey(mode),
                   initialValue: mode,
@@ -303,7 +341,7 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                   ],
                   onChanged: busy ? null : (s) => preview(mode: s),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 LayoutBuilder(
                   builder: (c, s) {
                     final width = s.maxWidth < 600
@@ -311,7 +349,7 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                         : (s.maxWidth - 16) / 2;
                     return Wrap(
                       spacing: 16,
-                      runSpacing: 14,
+                      runSpacing: 12,
                       children: [
                         for (final field in report!['fields'] as List)
                           if (visible.contains(field['key']))
@@ -387,7 +425,7 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                     padding: const EdgeInsets.only(top: 16),
                     child: Text(
                       '필수 열을 연결하세요: ${missing.join(', ')}',
-                      style: const TextStyle(color: masterRed),
+                      style: const TextStyle(color: semanticNeg, fontSize: 13),
                     ),
                   ),
                 const SizedBox(height: 20),
@@ -405,6 +443,10 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
               if (stage == 2 && report != null) ...[
                 Text(
                   '${rows.length}건의 거래 · 새 기록 $valid건 · 중복 ${rows.where((r) => r['duplicate']).length}건',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: appTabular,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (report!['openQty'] > 0)
@@ -413,15 +455,26 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                   ),
                 if (issues.isNotEmpty)
                   Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.all(16),
-                    color: const Color(0xff35352b),
+                    decoration: BoxDecoration(
+                      color: semanticWarn.withValues(alpha: .08),
+                      border: Border.all(
+                        color: semanticWarn.withValues(alpha: .3),
+                      ),
+                      borderRadius: BorderRadius.circular(rControl),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
                           '제외한 행을 확인하세요',
-                          style: TextStyle(color: Color(0xffd1c59e)),
+                          style: TextStyle(
+                            color: semanticWarn,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
+                        const SizedBox(height: 4),
                         for (final i in issues.take(20))
                           muted('${i['line']}행 · ${i['message']}'),
                       ],
@@ -479,7 +532,7 @@ class _MasterImportDialogState extends State<MasterImportDialog> {
                     rows.any((r) => (r['issues'] as List).isNotEmpty)
                 ? null
                 : commit,
-            icon: const Icon(Icons.check, size: 17),
+            icon: const Icon(Icons.check, size: 16),
             label: Text(busy ? '등록 중…' : '$valid건 등록하기'),
           ),
         ],

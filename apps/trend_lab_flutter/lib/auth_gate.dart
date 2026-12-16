@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 
 class AuthGate extends StatefulWidget {
   final Widget Function(TradingApi? api) child;
@@ -160,16 +161,54 @@ class _AuthGateState extends State<AuthGate> {
       return Column(
         children: [
           Material(
-            child: SafeArea(
-              bottom: false,
-              child: ListTile(
-                dense: true,
-                title: const Text('본인 계정으로 로그인됨'),
-                trailing: TextButton(
-                  onPressed: () async {
-                    await client!.auth.signOut();
-                  },
-                  child: const Text('로그아웃'),
+            color: bgDeepest,
+            child: Container(
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: borderHairline)),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: SizedBox(
+                  height: 36,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: semanticPos,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            '개인 계정 연결됨',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: textMuted),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            await client!.auth.signOut();
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: textSecondary,
+                            minimumSize: const Size(0, 28),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          child: const Text('로그아웃'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -187,76 +226,134 @@ class _AuthGateState extends State<AuthGate> {
         ],
       );
     }
+    final submit = SizedBox(
+      height: 44,
+      width: double.infinity,
+      child: client == null
+          ? FilledButton(
+              onPressed: loading ? null : load,
+              child: const Text('서버 연결'),
+            )
+          : FilledButton(
+              onPressed: busy ? null : login,
+              child: Text(busy ? '로그인 중…' : '로그인'),
+            ),
+    );
     return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 450),
+      backgroundColor: bgCanvas,
+      body: SafeArea(
+        child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(Icons.lock_outline, size: 48),
-                const SizedBox(height: 20),
-                const Text(
-                  '나만의 매매 저널',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            padding: const EdgeInsets.all(16),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Container(
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: bgSurface,
+                  border: Border.all(color: borderHairline),
+                  borderRadius: BorderRadius.circular(rDialog),
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  '본인 계정으로 로그인하면 폰과 PC에서 같은 거래기록을 사용할 수 있습니다.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 28),
-                if (loading)
-                  const LinearProgressIndicator()
-                else if (client == null) ...[
-                  TextField(
-                    controller: server,
-                    decoration: const InputDecoration(labelText: '앱 서버 주소'),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(onPressed: load, child: const Text('서버 연결')),
-                ] else ...[
-                  TextField(
-                    controller: email,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.username],
-                    decoration: const InputDecoration(labelText: '본인 이메일'),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: password,
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: const InputDecoration(labelText: '비밀번호'),
-                    onSubmitted: (_) {
-                      if (!busy) login();
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: busy ? null : login,
-                    child: Text(busy ? '로그인 중…' : '로그인'),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    '개인용 앱으로 회원가입은 제공하지 않습니다.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ],
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Text(
-                      error!,
-                      style: const TextStyle(color: Colors.orangeAccent),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(rCard),
+                        child: Image.asset(
+                          'assets/branding/tm-icon.png',
+                          width: 48,
+                          height: 48,
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Trading Master',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w500,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      '본인 계정으로 로그인하면 폰과 PC에서 같은 거래기록을 사용할 수 있습니다.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: textSecondary,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    if (loading)
+                      const LinearProgressIndicator()
+                    else if (client == null) ...[
+                      TextField(
+                        controller: server,
+                        decoration: const InputDecoration(
+                          labelText: '앱 서버 주소',
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      submit,
+                    ] else ...[
+                      TextField(
+                        controller: email,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.username],
+                        decoration: const InputDecoration(
+                          labelText: '본인 이메일',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: password,
+                        obscureText: true,
+                        autofillHints: const [AutofillHints.password],
+                        decoration: const InputDecoration(labelText: '비밀번호'),
+                        onSubmitted: (_) {
+                          if (!busy) login();
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      submit,
+                      const SizedBox(height: 16),
+                      const Text(
+                        '개인용 앱으로 회원가입은 제공하지 않습니다.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: textMuted),
+                      ),
+                    ],
+                    if (error != null)
+                      Container(
+                        margin: const EdgeInsets.only(top: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: semanticNeg.withValues(alpha: .1),
+                          border: Border.all(
+                            color: semanticNeg.withValues(alpha: .3),
+                          ),
+                          borderRadius: BorderRadius.circular(rControl),
+                        ),
+                        child: Text(
+                          error!,
+                          style: const TextStyle(
+                            color: semanticNeg,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

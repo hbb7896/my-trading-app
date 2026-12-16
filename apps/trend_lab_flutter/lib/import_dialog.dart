@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 
 class ImportDialog extends StatefulWidget {
   final TradingApi api;
@@ -101,33 +102,50 @@ class _ImportDialogState extends State<ImportDialog> {
             children: [
               const Text(
                 'Trading Master의 내보내기 버튼으로 받은 CSV를 선택하세요. 기존 기록을 덮어쓰지 않으며, 같은 파일을 다시 가져와도 중복 저장하지 않습니다.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: textSecondary,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: busy ? null : pick,
-                icon: const Icon(Icons.upload_file),
+                icon: const Icon(Icons.upload_file, size: 16),
                 label: Text(name ?? 'CSV 파일 선택'),
               ),
-              if (busy) const LinearProgressIndicator(),
+              if (busy)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: LinearProgressIndicator(),
+                ),
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
                     error!,
-                    style: const TextStyle(color: Colors.orangeAccent),
+                    style: const TextStyle(color: semanticNeg, fontSize: 13),
                   ),
                 ),
               if (preview != null) ...[
                 const SizedBox(height: 16),
                 Text(
                   '전체 ${preview!['total']}건 · 새 기록 ${preview!['valid']}건 · 중복 ${preview!['duplicates']}건 · 오류 $invalid건',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: appTabular,
+                  ),
                 ),
                 if (missing > 0)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       '$missing건은 진입일 또는 종목코드가 없습니다. 기록은 가져올 수 있고, 차트 복기 전에 거래 수정에서 보완하세요.',
-                      style: const TextStyle(color: Colors.orangeAccent),
+                      style: const TextStyle(
+                        color: semanticWarn,
+                        fontSize: 13,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 for (final r in rows.take(50))
@@ -136,6 +154,10 @@ class _ImportDialogState extends State<ImportDialog> {
                     title: Text('${r['row']}행 · ${r['trade']['ticker']}'),
                     subtitle: Text(
                       '${r['trade']['entry']} → ${r['trade']['exit']}',
+                      style: const TextStyle(
+                        color: textMuted,
+                        fontFeatures: appTabular,
+                      ),
                     ),
                     trailing: Text(
                       (r['issues'] as List).isNotEmpty
@@ -143,10 +165,21 @@ class _ImportDialogState extends State<ImportDialog> {
                           : r['duplicate']
                           ? '중복'
                           : '가져오기',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: (r['issues'] as List).isNotEmpty
+                            ? semanticNeg
+                            : r['duplicate']
+                            ? textMuted
+                            : textSecondary,
+                      ),
                     ),
                   ),
                 if (rows.length > 50)
-                  const Text('미리보기는 처음 50건만 표시합니다. 가져오기는 전체 기록에 적용됩니다.'),
+                  const Text(
+                    '미리보기는 처음 50건만 표시합니다. 가져오기는 전체 기록에 적용됩니다.',
+                    style: TextStyle(fontSize: 12, color: textMuted),
+                  ),
               ],
             ],
           ),

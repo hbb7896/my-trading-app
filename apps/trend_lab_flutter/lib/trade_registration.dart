@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 import 'trade.dart';
 import 'capital_accounts.dart';
 import 'master_journal.dart';
@@ -100,7 +101,7 @@ class _TradeRegistrationDialogState extends State<TradeRegistrationDialog> {
                 }
               }),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 8),
       muted(
         historical
             ? '이미 끝난 거래를 금액 합계로 기록합니다. 보유 수량과 R은 추정하지 않습니다. 보유 관리한 거래는 청산 시 자동 등록되므로 다시 입력하지 않아도 됩니다.'
@@ -151,7 +152,12 @@ class _TradeRegistrationDialogState extends State<TradeRegistrationDialog> {
     if (accounts == null) {
       return AlertDialog(
         title: const Text('거래 등록'),
-        content: error == null ? const LinearProgressIndicator() : Text(error!),
+        content: error == null
+            ? const LinearProgressIndicator()
+            : Text(
+                error!,
+                style: const TextStyle(color: semanticNeg, fontSize: 13),
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

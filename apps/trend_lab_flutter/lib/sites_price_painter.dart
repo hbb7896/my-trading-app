@@ -48,14 +48,22 @@ class SitesPricePainter extends CustomPainter {
       String s,
       double xx,
       double yy, {
-      Color color = siteMuted,
+      Color color = textMuted,
       double font = 13,
       int align = 0,
+      FontWeight weight = FontWeight.w400,
     }) {
       final p = TextPainter(
         text: TextSpan(
           text: s,
-          style: TextStyle(color: color, fontSize: font),
+          style: TextStyle(
+            color: color,
+            fontSize: font,
+            fontWeight: weight,
+            fontFamily: appFontFamily,
+            fontFamilyFallback: appFontFallback,
+            fontFeatures: appTabular,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -94,11 +102,19 @@ class SitesPricePainter extends CustomPainter {
       }
     }
 
+    final grid = Paint()
+      ..color = borderHairline
+      ..strokeWidth = 1;
     for (int i = 0; i <= 4; i++) {
       final p = min + (max - min) * i / 4, yy = y(p);
-      dash(Offset(left, yy), Offset(right, yy), const Color(0xff28384b), on: 3);
-      text(money(p).replaceAll('원', ''), right + 12, yy - 7);
+      canvas.drawLine(Offset(left, yy), Offset(right, yy), grid);
+      text(money(p).replaceAll('원', ''), right + 12, yy - 8);
     }
+    canvas.drawLine(
+      const Offset(left, volumeTop + volumeHeight),
+      const Offset(right, volumeTop + volumeHeight),
+      grid,
+    );
     canvas.drawRect(
       Rect.fromLTWH(
         x(e - start),
@@ -106,7 +122,7 @@ class SitesPricePainter extends CustomPainter {
         math.max(x(z - start) - x(e - start), 2),
         plot,
       ),
-      Paint()..color = siteMint.withValues(alpha: .07),
+      Paint()..color = accentMint.withValues(alpha: .06),
     );
     for (final key in keys) {
       final path = Path();
@@ -128,33 +144,35 @@ class SitesPricePainter extends CustomPainter {
         path,
         Paint()
           ..color = (key == 'close'
-              ? siteMint
+              ? accentMint
               : averagesColors[int.parse(key.substring(2))]!)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = (key == 'close' ? 2.3 : 1.5)
-          ..strokeJoin = StrokeJoin.round,
+          ..strokeWidth = (key == 'close' ? 2.0 : 1.5)
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
       );
     }
     for (final index in [e, z]) {
       final xx = x(index - start),
           yy = y(all[index]['close'] as num),
-          color = index == e ? siteMint : const Color(0xff70a9fa);
-      dash(Offset(xx, top), Offset(xx, top + plot), color);
+          color = index == e ? accentMint : textSecondary;
+      dash(Offset(xx, top), Offset(xx, top + plot), color.withValues(alpha: .6));
       canvas.drawCircle(Offset(xx, yy), 5, Paint()..color = color);
       canvas.drawCircle(
         Offset(xx, yy),
         5,
         Paint()
-          ..color = sitePanel
+          ..color = bgSurface
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2,
       );
       text(
         index == e ? '진입' : '청산',
         xx + (e == z ? (index == e ? -18 : 18) : 0),
-        5,
+        8,
         color: color,
         align: 1,
+        weight: FontWeight.w500,
       );
     }
     final maxVolume = math.max(
@@ -173,12 +191,10 @@ class SitesPricePainter extends CustomPainter {
         ),
         Paint()
           ..color =
-              (i > 0 &&
-                          (bars[i]['close'] as num) <
-                              (bars[i - 1]['close'] as num)
-                      ? const Color(0xffad5965)
-                      : const Color(0xff3c7a68))
-                  .withValues(alpha: .7),
+              i > 0 &&
+                  (bars[i]['close'] as num) < (bars[i - 1]['close'] as num)
+              ? semanticNeg.withValues(alpha: .45)
+              : semanticPos.withValues(alpha: .38),
       );
     }
     text('거래량', right + 12, volumeTop + 3, font: 12);
@@ -203,35 +219,45 @@ class SitesPricePainter extends CustomPainter {
       dash(
         Offset(xx, top),
         Offset(xx, volumeTop + volumeHeight),
-        siteMuted,
+        borderStrong,
         on: 3,
         off: 4,
       );
-      canvas.drawCircle(Offset(xx, yy), 4, Paint()..color = Colors.white);
+      canvas.drawCircle(Offset(xx, yy), 4, Paint()..color = textPrimary);
+      canvas.drawCircle(
+        Offset(xx, yy),
+        4,
+        Paint()
+          ..color = bgSurface
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
       final tooltipLeft = (xx - 50).clamp(0.0, 699.0).toDouble();
       final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(tooltipLeft, 35, 185, 88),
+        Rect.fromLTWH(tooltipLeft, 36, 184, 88),
         const Radius.circular(8),
       );
-      canvas.drawRRect(rect, Paint()..color = const Color(0xff0b1728));
+      canvas.drawRRect(rect, Paint()..color = bgRaised);
       canvas.drawRRect(
         rect,
         Paint()
-          ..color = const Color(0xff465d7c)
-          ..style = PaintingStyle.stroke,
+          ..color = borderStrong
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
       );
-      text(b['date'] as String, tooltipLeft + 13, 45, color: Colors.white);
+      text(b['date'] as String, tooltipLeft + 12, 48, color: textPrimary);
       text(
         money(b['close'] as num),
-        tooltipLeft + 13,
+        tooltipLeft + 12,
         68,
-        color: siteMint,
-        font: 15,
+        color: textPrimary,
+        font: 16,
+        weight: FontWeight.w500,
       );
       text(
         '거래량 ${money(b['volume'] as num).replaceAll('원', '')}주',
-        tooltipLeft + 13,
-        94,
+        tooltipLeft + 12,
+        96,
       );
     }
     canvas.restore();

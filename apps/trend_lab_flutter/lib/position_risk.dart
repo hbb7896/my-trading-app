@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 import 'master_reference.dart';
 import 'capital_accounts.dart';
 import 'trade_registration.dart';
@@ -12,6 +13,50 @@ const riskAssumption =
     '계획상 보호 수익은 지정 손절가에 체결된다는 가정에 따른 예상값입니다. 갭하락, 슬리피지, 거래정지 등으로 실제 결과는 달라질 수 있습니다.';
 String riskValue(dynamic n, [String unit = 'R']) =>
     n == null ? '기준 정보 부족' : '${(n as num).toStringAsFixed(2)}$unit';
+
+/// Body figure line with tabular digits so R/CR/E values align.
+Widget figure(String text, {Color color = textPrimary}) => Padding(
+  padding: const EdgeInsets.only(bottom: 4),
+  child: Text(
+    text,
+    style: TextStyle(
+      fontSize: 13,
+      color: color,
+      height: 1.5,
+      fontFeatures: appTabular,
+    ),
+  ),
+);
+
+/// Advisory warning; the text itself is rendered verbatim.
+Widget warningRow(String text) => Padding(
+  padding: const EdgeInsets.only(top: 8),
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Padding(
+        padding: EdgeInsets.only(top: 2),
+        child: Icon(
+          Icons.warning_amber_outlined,
+          size: 16,
+          color: semanticWarn,
+        ),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: semanticWarn,
+            fontSize: 13,
+            height: 1.5,
+            fontFeatures: appTabular,
+          ),
+        ),
+      ),
+    ],
+  ),
+);
 
 class PositionRiskWorkspace extends StatefulWidget {
   final TradingApi? api;
@@ -134,7 +179,10 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
                       ),
                     ),
                   if (problem != null)
-                    Text(problem!, style: const TextStyle(color: masterRed)),
+                    Text(
+                      problem!,
+                      style: const TextStyle(color: semanticNeg, fontSize: 13),
+                    ),
                 ],
               ),
             ),
@@ -380,7 +428,7 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
     );
     Widget comparison(String title, Map v) => panel(
       title,
-      Text(
+      figure(
         '${v['count']}건 · 평균 ${riskValue(v['averageR'])} · 누적 ${riskValue(v['totalR'])}',
       ),
     );
@@ -411,10 +459,17 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final row in s['rows'] as List)
-                Padding(
+                Container(
                   padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: borderHairline)),
+                  ),
                   child: Text(
                     '${row['ticker']} · ${riskValue(row['realizedR'])} · ${row['pyramiding'] == true ? '피라미딩' : '단일 진입'}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontFeatures: appTabular,
+                    ),
                   ),
                 ),
               if ((s['rows'] as List).isEmpty)
@@ -444,7 +499,10 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
             if (error == null)
               const LinearProgressIndicator()
             else
-              Text(error!, style: const TextStyle(color: masterRed)),
+              Text(
+                error!,
+                style: const TextStyle(color: semanticNeg, fontSize: 13),
+              ),
             TextButton(onPressed: load, child: const Text('다시 불러오기')),
           ],
         ),
@@ -500,18 +558,18 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
                         ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   for (final a in allAccounts.where(
                     (a) => a['id'] == selectedAccount,
                   ))
                     if (a['plan'] != null) ...[
-                      Text(
+                      figure(
                         '${a['name']} · 기준 자금 ${planWon(a['plan']['capital'] as num)}',
                       ),
-                      Text(
+                      figure(
                         '1E ${planWon(a['plan']['oneE'] as num)} · 1R ${planWon(a['plan']['oneR'] as num)}',
                       ),
-                      Text(
+                      figure(
                         '1유닛 ${planWon(a['plan']['unitBudget'] as num)} · 유닛 위험 ${planWon(a['plan']['unitRisk'] as num)}',
                       ),
                       muted('최초 1유닛=0.25E · 기본 위험 0.25R · 종목당 최대 4유닛=1E'),
@@ -542,11 +600,11 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('전체 기준 자금 ${planWon(data!['totalCapital'] as num)}'),
-                Text(
+                figure('전체 기준 자금 ${planWon(data!['totalCapital'] as num)}'),
+                figure(
                   '현재 손절 위험 ${data!['totalRiskAmount'] == null ? '기준 정보 부족' : planWon(data!['totalRiskAmount'] as num)}',
                 ),
-                Text(
+                figure(
                   '예상 수익 반납 ${data!['totalGivebackAmount'] == null ? '기준 정보 부족' : planWon(data!['totalGivebackAmount'] as num)}',
                 ),
                 muted(
@@ -567,13 +625,14 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
                 muted(
                   '계좌 자금 기준 1R·1E는 매매 시작 시 고정됩니다. E는 잔여 매입금액 기준이며 현재가는 직접 입력한 관측값입니다. 기존 미분류 매매는 종전 기준을 유지합니다.',
                 ),
+                const SizedBox(height: 12),
                 Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     FilledButton.icon(
                       onPressed: busy ? null : () => buy(null),
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(Icons.add, size: 16),
                       label: const Text('거래 등록'),
                     ),
                     OutlinedButton(
@@ -606,16 +665,33 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
                   },
                 ),
                 if (error != null)
-                  Text(error!, style: const TextStyle(color: masterRed)),
+                  Text(
+                    error!,
+                    style: const TextStyle(color: semanticNeg, fontSize: 13),
+                  ),
                 for (final row in cycles)
                   ListTile(
-                    contentPadding: EdgeInsets.zero,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(rControl),
+                    ),
                     selected: row['id'] == c?['id'],
+                    selectedColor: textPrimary,
+                    selectedTileColor: bgRaised,
                     title: Text(
                       '${row['ticker']} · ${row['closed'] == true ? '청산 완료' : '보유 중'}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                     subtitle: Text(
                       '${row['events'][0]['at']} · ${row['quantity']}주 · ${riskValue(row['totalR'])}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: textMuted,
+                        fontFeatures: appTabular,
+                      ),
                     ),
                     onTap: () => setState(() => selected = row['id'] as String),
                   ),
@@ -652,31 +728,30 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  figure(
                     '현재 총손익 ${masterWon(c['total'] as num)} · 손절 시 예상 최종 손익 ${c['protected'] == null ? '기준 정보 부족' : masterWon(c['protected'] as num)}',
                   ),
-                  Text(
+                  figure(
                     '예상 반납액 ${c['giveback'] == null ? '기준 정보 부족' : masterWon(c['giveback'] as num)} · 반납률 ${riskValue(c['givebackPercent'], '%')}',
                   ),
-                  Text(
+                  figure(
                     '관측 최고 총손익 ${masterWon(c['peak'] as num)} · 최근 추가 매수 이후 최고 ${c['pyramidPeak'] == null ? '없음' : masterWon(c['pyramidPeak'] as num)}',
                   ),
-                  Text(
+                  figure(
                     '최고 총손익 대비 현재 반납률 ${riskValue(c['peakGivebackPercent'], '%')}',
                   ),
+                  const SizedBox(height: 8),
                   muted(
                     '최고 손익은 입력·저장된 주가 관측값에 한정됩니다. CR=0이어도 평가수익 반납 위험은 남습니다.',
                   ),
                   muted(riskAssumption),
                   for (final warning in c['warnings'] as List)
-                    Text(
-                      '⚠ $warning',
-                      style: const TextStyle(color: masterRed),
-                    ),
-                  if (c['closed'] == false)
+                    warningRow('$warning'),
+                  if (c['closed'] == false) ...[
+                    const SizedBox(height: 12),
                     Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         OutlinedButton(
                           onPressed: busy
@@ -699,6 +774,7 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
                         ),
                       ],
                     ),
+                  ],
                   if (c['closed'] == true)
                     muted(
                       '최종 청산 기록이 거래 목록과 매매일지에 자동 연결됐습니다. 재진입은 새 매매 사이클로 등록하세요.',
@@ -713,20 +789,26 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
                 children: [
                   for (final l in c['lots'] as List)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 18),
+                      padding: const EdgeInsets.only(bottom: 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             '${(c['lots'] as List).indexOf(l) + 1}차 · ${l['at']}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: appTabular,
+                            ),
                           ),
-                          Text(
+                          const SizedBox(height: 4),
+                          figure(
                             '매수가 ${masterWon(l['price'] as num)} · 최초 ${l['initialQuantity']}주 / 잔여 ${l['remaining']}주',
                           ),
-                          Text(
+                          figure(
                             '손절 ${l['stop'] == null ? '미입력' : masterWon(l['stop'] as num)} · ${riskValue(l['cr'], ' CR')}',
                           ),
-                          Text(
+                          figure(
                             '실현 ${masterWon(l['realized'] as num)} · 미실현 ${masterWon(l['unrealized'] as num)} (차수 손익은 수수료 전)',
                           ),
                           if ('${l['memo']}'.isNotEmpty) muted('${l['memo']}'),
@@ -766,10 +848,19 @@ class _PositionRiskWorkspaceState extends State<PositionRiskWorkspace>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final e in c['events'] as List)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: borderHairline),
+                        ),
+                      ),
                       child: Text(
                         '${e['at']} · ${{'buy': '매수', 'sell': '매도', 'stop': '손절 변경', 'mark': '현재가 관측'}[e['type']]}${e['price'] == null ? '' : ' · ${e['price']}원'}${e['quantity'] == null ? '' : ' · ${e['quantity']}주'}${e['allocations'] == null ? '' : ' · 차수별 배분 ${e['allocations']}'}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontFeatures: appTabular,
+                        ),
                       ),
                     ),
                 ],
@@ -892,7 +983,10 @@ class _PyramidSimulatorState extends State<PyramidSimulator> {
               ),
             ),
           if (error != null)
-            Text(error!, style: const TextStyle(color: masterRed)),
+            Text(
+              error!,
+              style: const TextStyle(color: semanticNeg, fontSize: 13),
+            ),
           if (result != null) ...[
             for (final label in ['after', 'reduced'])
               if (result![label] != null)
@@ -900,31 +994,39 @@ class _PyramidSimulatorState extends State<PyramidSimulator> {
                   builder: (context) {
                     final a = result![label] as Map,
                         b = result!['before'] as Map;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    return Container(
+                      margin: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: bgRaised,
+                        border: Border.all(color: borderHairline),
+                        borderRadius: BorderRadius.circular(rControl),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             label == 'after' ? '입력 수량 추가 시' : '추가 수량 절반으로 줄이면',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                          Text(
+                          const SizedBox(height: 8),
+                          figure(
                             'E ${riskValue(b['e'], '')} → ${riskValue(a['e'], '')} · CR ${riskValue(b['cr'], '')} → ${riskValue(a['cr'], '')}',
                           ),
-                          Text(
+                          figure(
                             '현재 총손익 ${riskValue(b['totalR'])} → 추가 후 ${riskValue(a['totalR'])}',
                           ),
-                          Text(
+                          figure(
                             '손절 시 최종 ${riskValue(a['protectedR'])} · 예상 반납 ${a['giveback'] == null ? '정보 부족' : masterWon(a['giveback'] as num)} (${riskValue(a['givebackPercent'], '%')})',
                           ),
-                          Text(
+                          figure(
                             '전체 매수 누계 ${masterWon(a['totalInvested'] as num)} · 평가금액 ${masterWon(a['marketValue'] as num)} · 계좌 비중 ${riskValue(a['accountPercent'], '%')}',
                           ),
                           for (final w in a['warnings'] as List)
-                            Text(
-                              '⚠ $w',
-                              style: const TextStyle(color: masterRed),
-                            ),
+                            warningRow('$w'),
                         ],
                       ),
                     );

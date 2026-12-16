@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'master_metrics.dart';
 import 'master_reference.dart';
 
@@ -32,13 +33,16 @@ class _TargetCalculatorState extends State<TargetCalculator> {
   }
 
   Widget result(String label, String value, {String? sub, Color? color}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 13),
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: borderHairline)),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: muted(label, size: 13)),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -46,22 +50,23 @@ class _TargetCalculatorState extends State<TargetCalculator> {
                   Text(
                     value,
                     textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w500,
-                      color: color,
+                    style: numStyle(
+                      size: 16,
+                      weight: FontWeight.w500,
+                      color: color ?? textPrimary,
                     ),
                   ),
                   if (sub != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         sub,
                         textAlign: TextAlign.right,
                         style: const TextStyle(
-                          fontSize: 11,
-                          color: masterMuted,
-                          height: 1.7,
+                          fontSize: 12,
+                          color: textMuted,
+                          height: 1.5,
+                          fontFeatures: appTabular,
                         ),
                       ),
                     ),
@@ -101,22 +106,23 @@ class _TargetCalculatorState extends State<TargetCalculator> {
     return MasterPanel(
       title: '목표수익 달성',
       caption: '포지션 크기와 수익·손실 가정을 바꾸며 목표 달성에 필요한 거래수를 계산하세요.',
-      action: const Icon(Icons.calculate_outlined, color: masterMint, size: 24),
+      action: const Icon(Icons.calculate_outlined, color: textMuted, size: 20),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: pair(
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
                 '입력',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
               ),
-              muted(basis, size: 11),
+              const SizedBox(height: 4),
+              muted(basis, size: 12),
               const SizedBox(height: 20),
               for (int i = 0; i < inputs.length; i++)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
+                  padding: const EdgeInsets.only(bottom: 16),
                   child: TextField(
                     controller: inputs[i],
                     keyboardType: const TextInputType.numberWithOptions(
@@ -136,11 +142,12 @@ class _TargetCalculatorState extends State<TargetCalculator> {
                   ),
                 ),
               Wrap(
-                spacing: 12,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
                     onPressed: widget.stats.n == 0 ? null : apply,
-                    icon: const Icon(Icons.trending_up, size: 15),
+                    icon: const Icon(Icons.trending_up, size: 16),
                     label: const Text('내 기록 반영'),
                   ),
                   TextButton.icon(
@@ -150,12 +157,12 @@ class _TargetCalculatorState extends State<TargetCalculator> {
                       }
                       basis = '예시 가정';
                     }),
-                    icon: const Icon(Icons.refresh, size: 14),
+                    icon: const Icon(Icons.refresh, size: 16),
                     label: const Text('예시값'),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               muted(
                 '초기 금액 1억원과 비율은 예시입니다. 실제 포트폴리오 규모를 입력하세요. ‘내 기록 반영’은 선택 연도의 평균 수익·손실과 승률만 불러옵니다.',
                 size: 12,
@@ -167,38 +174,50 @@ class _TargetCalculatorState extends State<TargetCalculator> {
             children: [
               const Text(
                 '결과',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
               ),
-              muted('고정 포지션 · 단순 기대값', size: 11),
+              const SizedBox(height: 4),
+              muted('고정 포지션 · 단순 기대값', size: 12),
               const SizedBox(height: 20),
               if (r == null)
                 muted('금액과 비율의 범위를 확인해주세요.')
               else ...[
                 Container(
-                  padding: const EdgeInsets.all(22),
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xff20372f),
-                    borderRadius: BorderRadius.circular(8),
+                    color: bgRaised,
+                    border: Border.all(color: borderHairline),
+                    borderRadius: BorderRadius.circular(rControl),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      muted('목표 금액'),
-                      const SizedBox(height: 10),
-                      Text(
-                        masterWon(r.targetAmount),
-                        style: const TextStyle(
-                          fontSize: 28,
-                          color: masterMint,
-                          fontWeight: FontWeight.w600,
+                      const Text(
+                        '목표 금액',
+                        style: TextStyle(fontSize: 12, color: textSecondary),
+                      ),
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          masterWon(r.targetAmount),
+                          style: numStyle(size: 28, weight: FontWeight.w500),
                         ),
                       ),
-                      const SizedBox(height: 7),
-                      muted('포트폴리오 대비 +${v[2]!.toStringAsFixed(2)}%', size: 12),
+                      const SizedBox(height: 8),
+                      Text(
+                        '포트폴리오 대비 +${v[2]!.toStringAsFixed(2)}%',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: textMuted,
+                          fontFeatures: appTabular,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 result(
                   '포지션 규모',
                   masterWon(r.positionAmount),
@@ -207,12 +226,12 @@ class _TargetCalculatorState extends State<TargetCalculator> {
                 result(
                   '수익 거래의 평균 수익',
                   masterWon(r.winAmount),
-                  color: masterMint,
+                  color: semanticPos,
                 ),
                 result(
                   '손실 거래의 평균 손실',
                   masterWon(r.lossAmount),
-                  color: masterRed,
+                  color: semanticNeg,
                 ),
                 result('수익 / 손실 비율', '${ratio(r.rewardRisk)} : 1'),
                 result(
@@ -243,7 +262,7 @@ class _TargetCalculatorState extends State<TargetCalculator> {
                   sub: '예상 수익률이 아닌 계산상 비중',
                 ),
               ],
-              const Divider(height: 28),
+              const SizedBox(height: 16),
               muted(
                 '포지션 금액을 매번 동일하게 유지하고 복리·동시 보유·회전 기간을 반영하지 않습니다. 수수료·세금은 입력한 수익·손실률에 포함된 만큼만 반영됩니다. 평균값과 승률이 유지된다는 가정의 결과이며 실제 목표 달성 거래수는 달라질 수 있습니다.',
                 size: 12,

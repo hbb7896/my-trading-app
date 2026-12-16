@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'master_reference.dart';
 import 'master_metrics.dart';
 import 'trade.dart';
@@ -136,7 +137,7 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
-          spacing: 18,
+          spacing: 16,
           runSpacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
@@ -148,10 +149,10 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
                         widget.onBack();
                       }
                     },
-              icon: const Icon(Icons.arrow_back, size: 17),
+              icon: const Icon(Icons.arrow_back, size: 16),
               label: const Text('대시보드로 돌아가기'),
             ),
-            muted(
+            Text(
               sample
                   ? '샘플 거래 · 저장할 수 없습니다'
                   : signature != baseline
@@ -159,10 +160,16 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
                   : saved
                   ? '복기 저장 완료'
                   : '대시보드 거래에 연결된 일지',
+              style: TextStyle(
+                fontSize: 12,
+                color: !sample && signature != baseline
+                    ? semanticWarn
+                    : textMuted,
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
         if (widget.onPosition != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -185,7 +192,11 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
                       widget.onEdit(t);
                     }
                   },
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: textMuted,
+                  ),
                 ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -195,12 +206,12 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
               MasterCard(
                 label: '실현 손익',
                 value: '${t.pnl > 0 ? '+' : ''}${masterWon(t.pnl)}',
-                color: masterSign(t.pnl),
+                color: t.pnl == 0 ? null : masterSign(t.pnl),
               ),
               MasterCard(
                 label: '수익률',
                 value: masterPct(t.roi),
-                color: masterSign(t.roi),
+                color: t.roi == 0 ? null : masterSign(t.roi),
               ),
               MasterCard(
                 label: '고정 R 기준 성과',
@@ -215,9 +226,13 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
         MasterPanel(
           title: '매매 복기',
           caption: '잘한 점과 다음 거래에서 개선할 점을 기록하세요.',
-          action: const Icon(Icons.menu_book_outlined, color: masterMint),
+          action: const Icon(
+            Icons.menu_book_outlined,
+            size: 18,
+            color: textMuted,
+          ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -232,11 +247,14 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text('실수 태그'),
-                const SizedBox(height: 10),
+                const Text(
+                  '실수 태그',
+                  style: TextStyle(fontSize: 13, color: textSecondary),
+                ),
+                const SizedBox(height: 8),
                 Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final tag in {...mistakeTags, ...tags})
                       FilterChip(
@@ -265,7 +283,7 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
                     hintText: '예: 차분함',
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 TextField(
                   controller: discipline,
                   enabled: !sample && !busy,
@@ -280,22 +298,38 @@ class _MasterJournalPageState extends State<MasterJournalPage> {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Text(
                       error!,
-                      style: const TextStyle(color: masterRed),
+                      style: const TextStyle(color: semanticNeg, fontSize: 13),
                     ),
                   ),
                 if (saved)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      '✓ 복기 내용을 저장했습니다.',
-                      style: TextStyle(color: masterMint),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          size: 16,
+                          color: semanticPos,
+                        ),
+                        SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '복기 내용을 저장했습니다.',
+                            style: TextStyle(
+                              color: textSecondary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 SizedBox(
                   width: double.infinity,
+                  height: 44,
                   child: FilledButton.icon(
                     onPressed: sample || busy ? null : save,
-                    icon: const Icon(Icons.check, size: 17),
+                    icon: const Icon(Icons.check, size: 16),
                     label: Text(
                       busy
                           ? '저장 중…'
@@ -421,14 +455,10 @@ class _MasterTradeFormState extends State<MasterTradeForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'TRADE JOURNAL',
-                style: TextStyle(
-                  color: masterMint,
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                ),
+                '거래 입력',
+                style: TextStyle(color: textMuted, fontSize: 12),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Text(widget.trade == null ? '새 거래 등록' : '거래 수정'),
               const SizedBox(height: 8),
               muted('매매의 결과와 과정을 함께 기록하세요.'),
@@ -444,39 +474,56 @@ class _MasterTradeFormState extends State<MasterTradeForm> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 field(0, '종목명'),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: field(1, '매수 진입일 (선택)')),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(child: field(2, '매도 청산일')),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: field(3, '총 매수금액 (원)')),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(child: field(4, '총 매도금액 (원)')),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  color: const Color(0xff24313e),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: bgRaised,
+                    border: Border.all(color: borderHairline),
+                    borderRadius: BorderRadius.circular(rControl),
+                  ),
                   child: Text(
                     '실현 손익 ${masterWon(pnl)} · 수익률 ${masterPct(buy > 0 ? pnl / buy * 100 : 0)}',
-                    style: TextStyle(color: masterSign(pnl)),
+                    style: TextStyle(
+                      color: pnl == 0 ? textSecondary : masterSign(pnl),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: appTabular,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text('실수 태그'),
+                const Text(
+                  '실수 태그',
+                  style: TextStyle(fontSize: 13, color: textSecondary),
+                ),
                 muted('정상 거래라면 선택하지 마세요.', size: 12),
+                const SizedBox(height: 8),
                 Wrap(
-                  spacing: 6,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final tag in {...mistakeTags, ...tags})
                       FilterChip(
@@ -492,15 +539,20 @@ class _MasterTradeFormState extends State<MasterTradeForm> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 field(5, '복기 메모'),
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,
+                  shape: const Border(),
+                  collapsedShape: const Border(),
                   title: muted('종목코드 (차트 복기 시 선택 입력)', size: 12),
                   children: [field(6, '6자리 종목코드')],
                 ),
                 if (error != null)
-                  Text(error!, style: const TextStyle(color: masterRed)),
+                  Text(
+                    error!,
+                    style: const TextStyle(color: semanticNeg, fontSize: 13),
+                  ),
               ],
             ),
           ),
@@ -513,7 +565,7 @@ class _MasterTradeFormState extends State<MasterTradeForm> {
               Navigator.pop(context);
               await widget.onDelete!(widget.trade!);
             },
-            child: const Text('삭제', style: TextStyle(color: masterRed)),
+            child: const Text('삭제', style: TextStyle(color: semanticNeg)),
           ),
         TextButton(
           onPressed: busy ? null : () => Navigator.pop(context),

@@ -6,62 +6,27 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 import 'trade.dart';
 import 'import_dialog.dart';
 import 'auth_gate.dart';
 import 'app_workspace.dart';
 import 'sites_review.dart';
 
-const mint = Color(0xff75e3bf),
-    background = Color(0xff0b1220),
-    panel = Color(0xff121e30);
+const mint = accentMint, background = bgCanvas, panel = bgSurface;
 void main() => runApp(const TrendLabApp());
 String money(num n) =>
     '${n.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}원';
 String percent(num n) => '${n >= 0 ? '+' : ''}${n.toStringAsFixed(2)}%';
-Color sign(num n) => n >= 0 ? mint : const Color(0xffff8d9d);
+Color sign(num n) => n >= 0 ? semanticPos : semanticNeg;
 
 class TrendLabApp extends StatelessWidget {
   const TrendLabApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Trend Lab',
+    title: 'Trading Master',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: background,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: mint,
-        brightness: Brightness.dark,
-        surface: panel,
-      ),
-      useMaterial3: true,
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: Color(0xff34465f)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: siteMint),
-        ),
-        fillColor: Color(0xff0d1726),
-        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-        filled: true,
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: siteMint,
-          foregroundColor: const Color(0xff08251c),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-      ),
-      cardTheme: const CardThemeData(color: panel, elevation: 0),
-    ),
+    theme: buildAppTheme(),
     home: AuthGate(
       child: (api) =>
           AppWorkspace(key: ValueKey(api?.baseUrl ?? 'local'), api: api),
@@ -389,15 +354,14 @@ class Metric extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: Colors.white60)),
-            const SizedBox(height: 10),
+            Text(
+              label,
+              style: const TextStyle(color: textSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
             Text(
               value,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
+              style: numStyle(size: 24, weight: FontWeight.w500, color: color),
             ),
           ],
         ),
@@ -459,7 +423,7 @@ class _TradeEditorState extends State<TradeEditor> {
             children: [
               for (int i = 0; i < c.length; i++)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: TextFormField(
                     controller: c[i],
                     maxLines: i == 6 ? 3 : 1,
@@ -567,45 +531,56 @@ class ReviewPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'CHART REVIEW',
-              style: TextStyle(color: mint, letterSpacing: 2, fontSize: 12),
+              '차트 복기',
+              style: TextStyle(color: textMuted, fontSize: 12),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(
-              trade?.ticker ?? '그때의 추세를, 다시 보다.',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              trade?.ticker ?? '차트 복기',
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w500,
+                color: textPrimary,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               trade == null
                   ? '거래를 선택하면 진입부터 청산까지의 차트와 추세 조건을 확인합니다.'
                   : '${trade!.entry} → ${trade!.exit}',
-              style: const TextStyle(color: Colors.white60),
+              style: const TextStyle(
+                color: textSecondary,
+                fontSize: 13,
+                fontFeatures: appTabular,
+              ),
             ),
             if (loading) ...[
-              const SizedBox(height: 30),
+              const SizedBox(height: 32),
               const LinearProgressIndicator(),
               const SizedBox(height: 16),
-              const Text('일별 시세를 연결하고 있습니다…'),
+              const Text(
+                '일별 시세를 연결하고 있습니다…',
+                style: TextStyle(color: textSecondary, fontSize: 13),
+              ),
             ],
             if (error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 24),
                 child: Text(
                   error!,
-                  style: const TextStyle(color: Colors.orangeAccent),
+                  style: const TextStyle(color: semanticNeg, fontSize: 13),
                 ),
               ),
             if (r != null) ...[
               const SizedBox(height: 24),
               Text(
                 '종가 기준 ${percent(r['closeChange'] as num)} · ${r['holding']}일 보유',
-                style: const TextStyle(fontSize: 18),
+                style: numStyle(size: 16, weight: FontWeight.w500),
               ),
               const SizedBox(height: 8),
               const Text(
                 '실제 체결 수익률과 다릅니다. 선: 종가 / 노랑: 50일선 / 세로선: 진입·청산',
-                style: TextStyle(color: Colors.white54, fontSize: 12),
+                style: TextStyle(color: textMuted, fontSize: 12),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -617,14 +592,15 @@ class ReviewPanel extends StatelessWidget {
               Text(
                 '진입일 추세 조건 ${r['passed']} / ${r['known']}',
                 style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: appTabular,
                 ),
               ),
               const SizedBox(height: 12),
               for (final criterion in r['criteria'] as List)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
                       Icon(
@@ -633,10 +609,14 @@ class ReviewPanel extends StatelessWidget {
                             : criterion['ok']
                             ? Icons.check_circle_outline
                             : Icons.remove_circle_outline,
-                        color: criterion['ok'] == true ? mint : Colors.white38,
-                        size: 20,
+                        color: criterion['ok'] == null
+                            ? textMuted
+                            : criterion['ok'] == true
+                            ? semanticPos
+                            : semanticNeg,
+                        size: 18,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(child: Text(criterion['label'] as String)),
                       Text(
                         criterion['ok'] == null
@@ -644,10 +624,7 @@ class ReviewPanel extends StatelessWidget {
                             : criterion['ok']
                             ? '충족'
                             : '미충족',
-                        style: const TextStyle(
-                          color: Colors.white54,
-                          fontSize: 12,
-                        ),
+                        style: const TextStyle(color: textMuted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -655,33 +632,46 @@ class ReviewPanel extends StatelessWidget {
               const Divider(height: 32),
               const Text(
                 '청산 이후',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
               ),
               for (final f in r['future'] as List)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text('${f['days']}거래일 후'),
-                  subtitle: Text(f['date'] as String? ?? '시세 없음'),
+                  subtitle: Text(
+                    f['date'] as String? ?? '시세 없음',
+                    style: const TextStyle(
+                      color: textMuted,
+                      fontFeatures: appTabular,
+                    ),
+                  ),
                   trailing: Text(
                     f['change'] == null ? '—' : percent(f['change'] as num),
+                    style: numStyle(
+                      size: 14,
+                      color: f['change'] == null
+                          ? textMuted
+                          : signedColor(f['change'] as num),
+                    ),
                   ),
                 ),
               const Divider(),
+              const SizedBox(height: 16),
               for (final note in r['observations'] as List) ...[
                 Text(
                   note['title'] as String,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   note['text'] as String,
-                  style: const TextStyle(color: Colors.white60),
+                  style: const TextStyle(color: textSecondary, height: 1.5),
                 ),
                 const SizedBox(height: 20),
               ],
               Text(
                 '${r['source']} · 일봉 기준. 비거래일은 진입 다음 거래일·청산 이전 거래일로 조정합니다.',
-                style: const TextStyle(fontSize: 12, color: Colors.white38),
+                style: const TextStyle(fontSize: 12, color: textMuted),
               ),
             ],
           ],
@@ -731,19 +721,25 @@ class PricePainter extends CustomPainter {
         bottom - ((v - lo) / range * .85 + .075) * (bottom - top);
     canvas.drawRect(
       Rect.fromLTRB(x(e - start), top, x(z - start), bottom),
-      Paint()..color = siteMint.withValues(alpha: .08),
+      Paint()..color = accentMint.withValues(alpha: .06),
     );
     for (int i = 0; i < 4; i++) {
       final yy = top + i / 3 * (bottom - top);
       canvas.drawLine(
         Offset(0, yy),
         Offset(right, yy),
-        Paint()..color = Colors.white12,
+        Paint()..color = borderHairline,
       );
       final text = TextPainter(
         text: TextSpan(
           text: ((hi - lo) * (1 - i / 3) + lo).round().toString(),
-          style: const TextStyle(color: Colors.white54, fontSize: 10),
+          style: const TextStyle(
+            color: textMuted,
+            fontSize: 11,
+            fontFamily: appFontFamily,
+            fontFamilyFallback: appFontFallback,
+            fontFeatures: appTabular,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -769,9 +765,10 @@ class PricePainter extends CustomPainter {
         path,
         Paint()
           ..color = (key == 'close'
-              ? siteMint
+              ? accentMint
               : averagesColors[int.parse(key.substring(2))]!)
           ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
           ..strokeWidth = (key == 'close' ? 2 : 1.4),
       );
     }
@@ -779,14 +776,16 @@ class PricePainter extends CustomPainter {
       canvas.drawLine(
         Offset(x(index - start), top),
         Offset(x(index - start), bottom),
-        Paint()..color = const Color(0xff70a9fa),
+        Paint()..color = borderStrong,
       );
       final label = TextPainter(
         text: TextSpan(
           text: index == e ? '진입' : '청산',
           style: TextStyle(
-            color: index == e ? siteMint : const Color(0xff70a9fa),
+            color: index == e ? accentMint : textSecondary,
             fontSize: 11,
+            fontFamily: appFontFamily,
+            fontFamilyFallback: appFontFallback,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -804,19 +803,25 @@ class PricePainter extends CustomPainter {
       canvas.drawLine(
         Offset(xx, top),
         Offset(xx, bottom),
-        Paint()..color = siteMuted,
+        Paint()..color = borderStrong,
       );
       canvas.drawCircle(
         Offset(xx, y(all[hovered!]['close'] as num)),
         4,
-        Paint()..color = siteMint,
+        Paint()..color = textPrimary,
       );
     }
     for (final i in [0, bars.length - 1]) {
       final text = TextPainter(
         text: TextSpan(
           text: bars[i]['date'] as String,
-          style: const TextStyle(color: Colors.white54, fontSize: 11),
+          style: const TextStyle(
+            color: textMuted,
+            fontSize: 11,
+            fontFamily: appFontFamily,
+            fontFamilyFallback: appFontFallback,
+            fontFeatures: appTabular,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

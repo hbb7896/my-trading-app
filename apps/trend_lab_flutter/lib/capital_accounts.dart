@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'app_theme.dart';
 import 'master_reference.dart';
 import 'journal_tags.dart';
 
@@ -119,18 +120,28 @@ class _CapitalAccountsPanelState extends State<CapitalAccountsPanel> {
                           hintText: '기준 자금을 입력하세요',
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       if (amount != null &&
                           amount > 0 &&
                           amount <= 1000000000000)
                         Wrap(
-                          spacing: 18,
-                          runSpacing: 6,
+                          spacing: 16,
+                          runSpacing: 4,
                           children: [
-                            Text('1E ${planWon(amount / 4)}'),
-                            Text('1R ${planWon(amount / 80)}'),
-                            Text('1유닛 ${planWon(amount / 16)}'),
-                            Text('유닛 위험 ${planWon(amount / 320)}'),
+                            for (final s in [
+                              '1E ${planWon(amount / 4)}',
+                              '1R ${planWon(amount / 80)}',
+                              '1유닛 ${planWon(amount / 16)}',
+                              '유닛 위험 ${planWon(amount / 320)}',
+                            ])
+                              Text(
+                                s,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: textSecondary,
+                                  fontFeatures: appTabular,
+                                ),
+                              ),
                           ],
                         )
                       else
@@ -144,8 +155,14 @@ class _CapitalAccountsPanelState extends State<CapitalAccountsPanel> {
             '1E=4유닛이며, 처음에는 1유닛부터 진입합니다. 계좌 자금을 바꿔도 이미 시작한 매매의 R·E 기준은 유지됩니다.',
           ),
           if (error != null)
-            Text(error!, style: const TextStyle(color: masterRed)),
-          const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                error!,
+                style: const TextStyle(color: semanticNeg, fontSize: 13),
+              ),
+            ),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: busy ? null : save,
             child: Text(busy ? '저장 중…' : '계좌 자금 저장'),
@@ -308,11 +325,19 @@ class _CapitalBuyDialogState extends State<CapitalBuyDialog> {
             children: [
               Text(
                 '1유닛 예산 ${planWon(plan['unitBudget'] as num)} · 고정 1R ${planWon(plan['oneR'] as num)}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: textPrimary,
+                  fontFeatures: appTabular,
+                ),
               ),
+              const SizedBox(height: 4),
               muted(
                 '매수가를 입력하면 예산 이내의 정수 수량과 −5% 손절가를 자동 입력합니다. 실제 체결 수량과 손절가는 수정할 수 있습니다.',
+                size: 12,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               for (final entry in <String, TextEditingController>{
                 if (widget.cycle == null) '종목명': ticker,
                 if (widget.cycle == null) '종목코드 (선택)': code,
@@ -336,20 +361,30 @@ class _CapitalBuyDialogState extends State<CapitalBuyDialog> {
                   ),
                 ),
               if (suggestion != null)
-                muted(
+                Text(
                   '1유닛 제안 ${suggestion!['quantity']}주 · 매수금액 ${planWon(suggestion!['buyAmount'] as num)} · 예산 잔액 ${planWon(suggestion!['unusedBudget'] as num)}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: textSecondary,
+                    height: 1.5,
+                    fontFeatures: appTabular,
+                  ),
                 ),
               if (suggestion?['quantity'] == 0)
                 const Text(
                   '1주 가격이 1유닛 예산을 초과합니다.',
-                  style: TextStyle(color: masterRed),
+                  style: TextStyle(color: semanticNeg, fontSize: 13),
                 ),
               const SizedBox(height: 12),
-              const Text('실수 태그 (선택)'),
+              const Text(
+                '실수 태그 (선택)',
+                style: TextStyle(fontSize: 13, color: textSecondary),
+              ),
               muted('선택한 태그와 매수 사유는 청산 후 매매일지로 이어집니다.', size: 12),
+              const SizedBox(height: 8),
               Wrap(
-                spacing: 6,
-                runSpacing: 4,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final tag in mistakeTags)
                     FilterChip(
@@ -368,7 +403,13 @@ class _CapitalBuyDialogState extends State<CapitalBuyDialog> {
                 ],
               ),
               if (error != null)
-                Text(error!, style: const TextStyle(color: masterRed)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    error!,
+                    style: const TextStyle(color: semanticNeg, fontSize: 13),
+                  ),
+                ),
             ],
           ),
         ),

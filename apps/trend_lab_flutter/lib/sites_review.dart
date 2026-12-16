@@ -3,65 +3,107 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app_theme.dart';
 import 'main.dart' show percent, money;
 import 'trade.dart';
 part 'sites_price_painter.dart';
 
-const sitePanel = Color(0xff121e30),
-    siteLine = Color(0xff26354b),
-    siteMuted = Color(0xff91a4bd),
-    siteMint = Color(0xff6fe6b9);
+const sitePanel = bgSurface,
+    siteLine = borderHairline,
+    siteMuted = textMuted,
+    siteMint = accentMint;
 const averagesColors = <int, Color>{
-  20: Color(0xfff2c96c),
-  50: Color(0xff70a9fa),
-  150: Color(0xffb29cfa),
-  200: Color(0xffff8797),
+  20: Color(0xffe5be67),
+  50: Color(0xff6ba0f2),
+  150: Color(0xffa58fe8),
+  200: Color(0xffe07b8a),
 };
-Color sign(num n) => n >= 0 ? siteMint : const Color(0xffff818b);
+Color sign(num n) => signedColor(n);
+
+/// Supporting copy. 13px and above reads as secondary, smaller as caption.
 Widget note(String text, {double size = 13}) => Text(
   text,
-  style: TextStyle(color: siteMuted, fontSize: size, height: 1.65),
+  style: TextStyle(
+    color: size >= 13 ? textSecondary : textMuted,
+    fontSize: size,
+    height: 1.5,
+  ),
 );
-Widget title(String text, {double size = 17}) => Text(
+Widget title(String text, {double size = 16}) => Text(
   text,
-  style: TextStyle(fontSize: size, fontWeight: FontWeight.w600),
+  style: TextStyle(
+    fontSize: size,
+    fontWeight: FontWeight.w500,
+    color: textPrimary,
+    height: 1.3,
+  ),
 );
-Widget eyebrow(String text) => Padding(
-  padding: const EdgeInsets.only(bottom: 8),
+
+/// Quiet section label above a heading.
+Widget eyebrow(String text, {bool tabular = false}) => Padding(
+  padding: const EdgeInsets.only(bottom: 4),
   child: Text(
     text,
-    style: const TextStyle(
-      fontSize: 11,
-      color: siteMint,
-      letterSpacing: 1.5,
-      fontWeight: FontWeight.w600,
+    style: TextStyle(
+      fontSize: 12,
+      color: textMuted,
+      fontWeight: FontWeight.w400,
+      letterSpacing: 0,
+      fontFeatures: tabular ? appTabular : null,
     ),
   ),
 );
 Widget pill(String text) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
   decoration: BoxDecoration(
-    border: Border.all(color: siteLine),
-    borderRadius: BorderRadius.circular(7),
+    color: bgRaised,
+    border: Border.all(color: borderHairline),
+    borderRadius: BorderRadius.circular(rChip),
   ),
-  child: Text(text, style: const TextStyle(color: siteMint, fontSize: 12)),
+  child: Text(text, style: const TextStyle(color: textSecondary, fontSize: 12)),
 );
-Widget box(Widget child, {double padding = 23}) => Container(
+Widget box(Widget child, {double padding = 24}) => Container(
   padding: EdgeInsets.all(padding),
   decoration: BoxDecoration(
-    color: sitePanel,
-    border: Border.all(color: siteLine),
-    borderRadius: BorderRadius.circular(14),
+    color: bgSurface,
+    border: Border.all(color: borderHairline),
+    borderRadius: BorderRadius.circular(rCard),
   ),
   child: Material(type: MaterialType.transparency, child: child),
 );
 Widget foot(String text) => Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
-    const Divider(height: 34, color: siteLine),
+    const Divider(height: 32, color: borderHairline),
     note(text, size: 12),
   ],
 );
+
+/// Rows of [perRow] children sharing one height per row.
+Widget equalRows(List<Widget> children, int perRow, {double gap = 12}) =>
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (int start = 0; start < children.length; start += perRow) ...[
+          if (start > 0) SizedBox(height: gap),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (int i = 0; i < perRow; i++) ...[
+                  if (i > 0) SizedBox(width: gap),
+                  Expanded(
+                    child: start + i < children.length
+                        ? children[start + i]
+                        : const SizedBox(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
 
 class SitesReview extends StatefulWidget {
   final List<Trade> trades;
@@ -155,11 +197,15 @@ class _SitesReviewState extends State<SitesReview> {
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(name, style: const TextStyle(fontSize: 14)),
-      const SizedBox(height: 7),
+      Text(name, style: const TextStyle(fontSize: 13, color: textSecondary)),
+      const SizedBox(height: 8),
       TextFormField(
         controller: c,
-        style: const TextStyle(fontSize: 14),
+        style: const TextStyle(
+          fontSize: 14,
+          color: textPrimary,
+          fontFeatures: appTabular,
+        ),
         keyboardType: stock ? TextInputType.number : TextInputType.datetime,
         inputFormatters: stock
             ? [
@@ -169,7 +215,7 @@ class _SitesReviewState extends State<SitesReview> {
             : null,
         decoration: InputDecoration(
           hintText: stock ? '예: 005930' : 'YYYY-MM-DD',
-          hintStyle: const TextStyle(fontSize: 13, color: siteMuted),
+          hintStyle: const TextStyle(fontSize: 13, color: textMuted),
           suffixIconConstraints: const BoxConstraints(
             minWidth: 32,
             minHeight: 40,
@@ -178,7 +224,11 @@ class _SitesReviewState extends State<SitesReview> {
               ? null
               : IconButton(
                   tooltip: '$name 선택',
-                  icon: const Icon(Icons.calendar_today_outlined, size: 17),
+                  icon: const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 16,
+                    color: textMuted,
+                  ),
                   onPressed: () async {
                     final d = await showDatePicker(
                       context: context,
@@ -253,19 +303,28 @@ class _SitesReviewState extends State<SitesReview> {
           Row(
             children: [
               Expanded(child: title('거래 선택')),
-              note(sampleVisible ? '샘플' : '${widget.trades.length}건'),
+              Text(
+                sampleVisible ? '샘플' : '${widget.trades.length}건',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: textMuted,
+                  fontFeatures: appTabular,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 20),
           const Text(
-            '공유 거래 기록 · TradingMaster',
-            style: TextStyle(fontSize: 14),
+            '공유 거래 기록 · Trading Master',
+            style: TextStyle(fontSize: 13, color: textSecondary),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             key: ValueKey(current),
             initialValue: current,
             isExpanded: true,
+            dropdownColor: bgRaised,
+            borderRadius: BorderRadius.circular(rControl),
             hint: const Text('직접 입력하기', style: TextStyle(fontSize: 13)),
             items: [
               const DropdownMenuItem(value: null, child: Text('직접 입력하기')),
@@ -310,21 +369,22 @@ class _SitesReviewState extends State<SitesReview> {
               }
             },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           note(
             sampleVisible
                 ? '읽기 전용 샘플 · 실제 거래로 저장되지 않습니다.'
                 : widget.trades.isEmpty
                 ? '저장된 거래가 없습니다. 날짜를 직접 입력해 복기해 보세요.'
                 : '본인 거래 기록을 연결했습니다.',
+            size: 12,
           ),
-          const Divider(height: 42, color: siteLine),
+          const Divider(height: 40, color: borderHairline),
           Form(
             key: form,
             child: Column(
               children: [
                 input('종목코드', code, stock: true),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 if (mobile)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,12 +396,13 @@ class _SitesReviewState extends State<SitesReview> {
                   )
                 else ...[
                   input('진입일', entry),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   input('청산일', exit),
                 ],
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
+                  height: 44,
                   child: FilledButton(
                     onPressed: widget.analyzing
                         ? null
@@ -360,43 +421,47 @@ class _SitesReviewState extends State<SitesReview> {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           note(
             widget.analyzing
                 ? '일별 가격을 불러오고 있습니다…'
                 : !sampleVisible && widget.report == null
                 ? '거래를 선택하거나 날짜를 직접 입력하세요.'
                 : '분석 완료 · 입력한 날짜 기준으로 표시합니다.',
+            size: 12,
           ),
           if (widget.error != null)
-            Text(
-              widget.error!,
-              style: const TextStyle(color: Colors.redAccent),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                widget.error!,
+                style: const TextStyle(color: semanticNeg, fontSize: 13),
+              ),
             ),
-          const SizedBox(height: 34),
+          const SizedBox(height: 32),
           Container(
-            padding: const EdgeInsets.only(left: 14),
+            padding: const EdgeInsets.only(left: 12),
             decoration: const BoxDecoration(
-              border: Border(left: BorderSide(color: siteMint, width: 2)),
+              border: Border(left: BorderSide(color: borderStrong, width: 2)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                eyebrow('01 — 분석 기준'),
+                eyebrow('분석 기준'),
                 note('실제 체결가 대신 해당 날짜의 종가를 기준으로 가격 변화를 계산합니다.'),
               ],
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           TextButton(
             onPressed: widget.openMaster,
             style: TextButton.styleFrom(
               padding: EdgeInsets.zero,
               minimumSize: const Size(0, 24),
-              foregroundColor: siteMuted,
+              foregroundColor: textSecondary,
             ),
             child: const Text(
-              'TradingMaster 열기 ↗',
+              'Trading Master 열기 ↗',
               style: TextStyle(fontSize: 13),
             ),
           ),
@@ -405,17 +470,22 @@ class _SitesReviewState extends State<SitesReview> {
       padding: mobile
           ? 20
           : MediaQuery.sizeOf(context).width <= 1100
-          ? 18
-          : 23,
+          ? 16
+          : 24,
     );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    backgroundColor: bgCanvas,
     body: LayoutBuilder(
       builder: (context, c) {
         final mobile = c.maxWidth <= 760,
-            padding = mobile ? 18.0 : c.maxWidth * .045;
+            padding = mobile
+                ? 16.0
+                : c.maxWidth < 1200
+                ? 24.0
+                : 32.0;
         final report = SitesReport(
           trade: sampleVisible
               ? Trade.fromJson({...sample!['trade'], 'id': ''})
@@ -433,46 +503,46 @@ class _SitesReviewState extends State<SitesReview> {
           child: Column(
             children: [
               Container(
-                height: mobile ? 68 : 83,
-                padding: EdgeInsets.symmetric(horizontal: padding),
+                height: 60,
+                padding: EdgeInsets.only(left: padding, right: padding - 8),
                 decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: siteLine)),
+                  color: bgCanvas,
+                  border: Border(bottom: BorderSide(color: borderHairline)),
                 ),
                 child: Row(
                   children: [
-                    const Text(
-                      '⌁',
-                      style: TextStyle(color: siteMint, fontSize: 36),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(rChip),
+                      child: Image.asset(
+                        'assets/branding/tm-icon.png',
+                        width: 24,
+                        height: 24,
+                      ),
                     ),
-                    const SizedBox(width: 12),
-                    const SizedBox(
-                      width: 110,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(text: 'Trend'),
-                              TextSpan(
-                                text: 'Lab',
-                                style: TextStyle(color: siteMint),
-                              ),
-                            ],
-                          ),
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Trend Lab',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
                       ),
                     ),
                     if (!mobile) ...[
-                      const SizedBox(width: 32),
-                      note('나의 추세추종 복기', size: 14),
+                      const SizedBox(width: 12),
+                      const Text(
+                        '추세추종 복기',
+                        style: TextStyle(fontSize: 12, color: textMuted),
+                      ),
                     ],
                     const Spacer(),
                     PopupMenuButton<String>(
                       tooltip: '기록 관리 및 샘플',
+                      icon: const Icon(
+                        Icons.more_horiz,
+                        size: 20,
+                        color: textSecondary,
+                      ),
                       onSelected: (action) {
                         final selected = widget.trades
                             .where((t) => t.id == record)
@@ -531,11 +601,11 @@ class _SitesReviewState extends State<SitesReview> {
               ),
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1510),
+                  constraints: BoxConstraints(maxWidth: 1440 + padding * 2),
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       padding,
-                      mobile ? 26 : 40,
+                      mobile ? 24 : 32,
                       padding,
                       0,
                     ),
@@ -543,28 +613,25 @@ class _SitesReviewState extends State<SitesReview> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  eyebrow('TRADE REVIEW / 날짜로 돌아보는 거래'),
-                                  title(
-                                    '그때의 추세를, 다시 보다.',
-                                    size: mobile ? 26 : 31,
-                                  ),
-                                  const SizedBox(height: 10),
+                                  eyebrow('날짜별 추세 복기'),
+                                  title('차트 복기', size: mobile ? 24 : 28),
+                                  const SizedBox(height: 8),
                                   note(
-                                    '종목과 두 날짜로 진입부터 청산까지의 가격 흐름을 살펴보세요.',
-                                    size: 15,
+                                    '종목과 두 날짜로 진입부터 청산까지의 가격 흐름을 확인합니다',
                                   ),
                                 ],
                               ),
                             ),
-                            if (!mobile) note('국내 주식 · 일봉'),
+                            if (!mobile) note('국내 주식 · 일봉', size: 12),
                           ],
                         ),
-                        const SizedBox(height: 30),
+                        const SizedBox(height: 32),
                         if (mobile) ...[
                           controls(true),
                           const SizedBox(height: 24),
@@ -572,23 +639,24 @@ class _SitesReviewState extends State<SitesReview> {
                         ] else
                           StickyReviewPair(
                             scroll: pageScroll,
-                            width: c.maxWidth <= 1100 ? 245 : 280,
-                            gap: c.maxWidth <= 1100 ? 18 : 26,
+                            width: c.maxWidth <= 1100 ? 240 : 260,
+                            gap: c.maxWidth <= 1100 ? 16 : 24,
                             controls: controls(false),
                             report: report,
                           ),
                         const SizedBox(height: 40),
-                        const Divider(color: siteLine),
+                        const Divider(color: borderHairline),
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 22),
+                          padding: const EdgeInsets.symmetric(vertical: 24),
                           child: mobile
                               ? Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     note(
-                                      'Trend Lab / TradingMaster의 독립 시범 앱',
+                                      'Trend Lab · Trading Master',
                                       size: 12,
                                     ),
+                                    const SizedBox(height: 4),
                                     note('기록을 복기하는 도구입니다.', size: 12),
                                   ],
                                 )
@@ -596,7 +664,7 @@ class _SitesReviewState extends State<SitesReview> {
                                   children: [
                                     Expanded(
                                       child: note(
-                                        'Trend Lab / TradingMaster의 독립 시범 앱',
+                                        'Trend Lab · Trading Master',
                                         size: 12,
                                       ),
                                     ),
@@ -722,24 +790,40 @@ class SitesReport extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 80),
             child: Column(
               children: [
-                const Text(
-                  '⌁',
-                  style: TextStyle(color: siteMint, fontSize: 50),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: bgRaised,
+                    borderRadius: BorderRadius.circular(rCard),
+                  ),
+                  child: const Icon(
+                    Icons.candlestick_chart_outlined,
+                    size: 24,
+                    color: textMuted,
+                  ),
                 ),
+                const SizedBox(height: 16),
                 title(
                   loading
                       ? '거래의 흐름을 연결하고 있어요'
                       : error != null
                       ? '시세를 연결하지 못했어요'
                       : '거래의 흐름을 살펴보세요',
-                  size: 21,
+                  size: 18,
                 ),
-                const SizedBox(height: 10),
-                note(
+                const SizedBox(height: 8),
+                Text(
                   error ??
                       (loading
                           ? '가격과 이동평균선을 준비합니다.'
                           : '왼쪽에서 종목코드와 진입·청산일을 입력해 주세요.'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: error != null ? semanticNeg : textSecondary,
+                  ),
                 ),
                 if (loading)
                   const Padding(
@@ -761,17 +845,17 @@ class SitesReport extends StatelessWidget {
         sign(r['closeChange'] as num),
         '실제 체결 수익률 아님',
       ),
-      ('보유기간', '${r['holding']}일', Colors.white, '${r['sessions']}개 거래일 포함'),
+      ('보유기간', '${r['holding']}일', textPrimary, '${r['sessions']}개 거래일 포함'),
       (
         '실제 수익금',
         pnl == null ? '—' : money(pnl > 0 ? pnl : 0),
-        pnl == null ? siteMuted : siteMint,
+        pnl == null || pnl <= 0 ? textMuted : semanticPos,
         recorded ? '저장된 총 매도금액 − 총 매수금액' : '저장된 거래를 선택하세요',
       ),
       (
         '실제 손실금',
         pnl == null ? '—' : money(pnl < 0 ? -pnl : 0),
-        pnl == null ? siteMuted : const Color(0xffff8d9d),
+        pnl == null || pnl >= 0 ? textMuted : semanticNeg,
         recorded ? '손실 금액의 절댓값' : '저장된 거래를 선택하세요',
       ),
     ];
@@ -780,16 +864,17 @@ class SitesReport extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [eyebrow('ENTRY / 진입 당시'), title('상승 추세 조건')],
+                  children: [eyebrow('진입 당시'), title('상승 추세 조건')],
                 ),
               ),
               Text(
                 '${r['passed']} / ${r['known']}',
-                style: const TextStyle(fontSize: 20, color: siteMint),
+                style: numStyle(size: 20, weight: FontWeight.w500),
               ),
             ],
           ),
@@ -805,16 +890,18 @@ class SitesReport extends StatelessWidget {
                         : criterion['ok']
                         ? Icons.check_circle_outline
                         : Icons.remove_circle_outline,
-                    size: 20,
-                    color: criterion['ok'] == true
-                        ? siteMint
-                        : Colors.redAccent,
+                    size: 18,
+                    color: criterion['ok'] == null
+                        ? textMuted
+                        : criterion['ok'] == true
+                        ? semanticPos
+                        : semanticNeg,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       criterion['label'] as String,
-                      style: const TextStyle(fontSize: 14),
+                      style: const TextStyle(fontSize: 13, color: textPrimary),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -838,25 +925,23 @@ class SitesReport extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    eyebrow('AFTER EXIT / 청산 이후'),
-                    title('시간이 지난 뒤의 흐름'),
-                  ],
+                  children: [eyebrow('청산 이후'), title('시간이 지난 뒤의 흐름')],
                 ),
               ),
-              const Icon(Icons.schedule, color: siteMint),
+              const Icon(Icons.schedule, size: 18, color: textMuted),
             ],
           ),
           const SizedBox(height: 12),
           for (final f in r['future'] as List)
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 15),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: siteLine)),
+                border: Border(bottom: BorderSide(color: borderHairline)),
               ),
               child: Row(
                 children: [
@@ -864,17 +949,32 @@ class SitesReport extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${f['days']}거래일 후'),
-                        note(f['date'] as String? ?? '시세 없음', size: 12),
+                        Text(
+                          '${f['days']}거래일 후',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          f['date'] as String? ?? '시세 없음',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: textMuted,
+                            fontFeatures: appTabular,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   Text(
                     f['change'] == null ? '—' : percent(f['change'] as num),
-                    style: TextStyle(
-                      fontSize: 24,
+                    style: numStyle(
+                      size: 20,
+                      weight: FontWeight.w500,
                       color: f['change'] == null
-                          ? siteMuted
+                          ? textMuted
                           : sign(f['change'] as num),
                     ),
                   ),
@@ -885,63 +985,76 @@ class SitesReport extends StatelessWidget {
         ],
       ),
     );
+    final code = trade?.code ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  eyebrow('${trade?.code ?? ''} / TRADE REVIEW'),
-                  title(r['name'] as String? ?? trade?.ticker ?? '', size: 25),
+                  if (code.isNotEmpty) eyebrow(code, tabular: true),
+                  title(r['name'] as String? ?? trade?.ticker ?? '', size: 24),
                   const SizedBox(height: 4),
-                  note(
+                  Text(
                     '${trade?.entry ?? ''} — ${trade?.exit ?? ''}',
-                    size: 14,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: textSecondary,
+                      fontFeatures: appTabular,
+                    ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 12),
             pill('시세 연결 완료'),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 20),
         LayoutBuilder(
-          builder: (_, c) {
-            final n = c.maxWidth < 850 ? 2 : 4;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final m in metrics)
-                  SizedBox(
-                    width: (c.maxWidth - 12 * (n - 1)) / n,
-                    child: box(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          note(m.$1),
-                          const SizedBox(height: 8),
-                          Text(
+          builder: (_, c) => equalRows([
+            for (final m in metrics)
+              box(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      m.$1,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 36,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
                             m.$2,
-                            style: TextStyle(
-                              fontSize: 25,
+                            style: numStyle(
+                              size: 24,
+                              weight: FontWeight.w500,
                               color: m.$3,
-                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          note(m.$4, size: 12),
-                        ],
+                        ),
                       ),
-                      padding: 17,
                     ),
-                  ),
-              ],
-            );
-          },
+                    const SizedBox(height: 4),
+                    note(m.$4, size: 12),
+                  ],
+                ),
+                padding: 16,
+              ),
+          ], c.maxWidth < 850 ? 2 : 4),
         ),
         const SizedBox(height: 20),
         SitesChart(report: r),
@@ -966,46 +1079,42 @@ class SitesReport extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        eyebrow('REVIEW NOTES'),
-                        title('이번 거래의 복기 질문'),
-                      ],
+                      children: [eyebrow('복기 메모'), title('이번 거래의 복기 질문')],
                     ),
                   ),
+                  const SizedBox(width: 12),
                   pill('가격 데이터 기반'),
                 ],
               ),
               const SizedBox(height: 20),
               LayoutBuilder(
                 builder: (_, c) => Wrap(
-                  spacing: 25,
+                  spacing: 24,
                   runSpacing: 20,
                   children: [
                     for (final n in r['observations'] as List)
                       SizedBox(
                         width: c.maxWidth < 700
                             ? c.maxWidth
-                            : (c.maxWidth - 25) / 2,
+                            : (c.maxWidth - 24) / 2,
                         child: Container(
                           padding: const EdgeInsets.only(left: 16),
                           decoration: const BoxDecoration(
                             border: Border(
-                              left: BorderSide(
-                                color: Color(0xff477162),
-                                width: 2,
-                              ),
+                              left: BorderSide(color: borderStrong, width: 2),
                             ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              title(n['title'] as String, size: 15),
-                              const SizedBox(height: 10),
-                              note(n['text'] as String, size: 14),
+                              title(n['title'] as String, size: 14),
+                              const SizedBox(height: 8),
+                              note(n['text'] as String),
                             ],
                           ),
                         ),
@@ -1019,11 +1128,20 @@ class SitesReport extends StatelessWidget {
         const SizedBox(height: 20),
         box(
           ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            iconColor: textSecondary,
+            collapsedIconColor: textMuted,
             title: const Text(
               '이 분석으로 알 수 있는 것과 없는 것',
-              style: TextStyle(fontSize: 14),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: textPrimary,
+              ),
             ),
-            childrenPadding: const EdgeInsets.fromLTRB(19, 0, 19, 19),
+            childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             children: [
               for (final text in [
                 '진입·청산일과 일봉으로 당시 가격 추세를 확인합니다. 실제 체결 수익률, 수수료, 분할매매, 거래 중 실제 최대 수익·손실(MFE·MAE)은 계산하지 않습니다.',
@@ -1033,8 +1151,11 @@ class SitesReport extends StatelessWidget {
                 '한 거래의 결과로 적합한 전략을 확정하지 않습니다.',
               ])
                 Padding(
-                  padding: const EdgeInsets.only(top: 13),
-                  child: note(text, size: 14),
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: note(text),
+                  ),
                 ),
             ],
           ),
@@ -1071,76 +1192,103 @@ class _SitesChartState extends State<SitesChart> {
     }
   }
 
+  Widget swatch(Color color) => Container(width: 12, height: 2, color: color);
+
   @override
   Widget build(BuildContext context) {
     final r = widget.report, bars = r['bars'] as List;
     final start = math.max(0, (r['entryIndex'] as int) - window),
         end = math.min(bars.length - 1, (r['exitIndex'] as int) + window);
     final b = hovered == null ? null : bars[hovered!];
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        title('진입에서 청산까지'),
+        const SizedBox(height: 4),
+        Text(
+          '${r['entry']['date']} 진입 · ${r['exit']['date']} 청산',
+          style: const TextStyle(
+            fontSize: 13,
+            color: textSecondary,
+            fontFeatures: appTabular,
+          ),
+        ),
+      ],
+    );
+    final toggle = Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: bgDeepest,
+        border: Border.all(color: borderHairline),
+        borderRadius: BorderRadius.circular(rControl),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final n in [40, 120])
+            TextButton(
+              onPressed: () => setState(() {
+                window = n;
+                hovered = null;
+              }),
+              style: TextButton.styleFrom(
+                backgroundColor: window == n ? bgRaised : Colors.transparent,
+                foregroundColor: window == n ? textPrimary : textMuted,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(rSm),
+                ),
+              ),
+              child: Text(
+                '앞뒤 $n일',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: window == n ? FontWeight.w500 : FontWeight.w400,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
     return box(
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 20,
-            runSpacing: 12,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  title('진입에서 청산까지'),
-                  const SizedBox(height: 5),
-                  note('${r['entry']['date']} 진입 · ${r['exit']['date']} 청산'),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: const Color(0xff0c1726),
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final n in [40, 120])
-                      TextButton(
-                        onPressed: () => setState(() {
-                          window = n;
-                          hovered = null;
-                        }),
-                        style: TextButton.styleFrom(
-                          backgroundColor: window == n
-                              ? const Color(0xff203d3a)
-                              : Colors.transparent,
-                          foregroundColor: window == n ? siteMint : siteMuted,
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                        child: Text(
-                          '앞뒤 $n일',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (_, c) => c.maxWidth < 520
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [heading, const SizedBox(height: 12), toggle],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: heading),
+                      const SizedBox(width: 16),
+                      toggle,
+                    ],
+                  ),
           ),
           const SizedBox(height: 16),
           Wrap(
-            spacing: 12,
+            spacing: 16,
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
-                '━ 종가',
-                style: TextStyle(fontSize: 12, color: siteMint),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  swatch(accentMint),
+                  const SizedBox(width: 6),
+                  const Text(
+                    '종가',
+                    style: TextStyle(fontSize: 12, color: textSecondary),
+                  ),
+                ],
               ),
               for (final n in averagesColors.keys)
                 Row(
@@ -1157,19 +1305,48 @@ class _SitesChartState extends State<SitesChart> {
                               ? averages.remove(n)
                               : averages.add(n);
                         }),
-                        activeColor: siteMint,
+                        activeColor: accentMint,
+                        checkColor: const Color(0xff091f17),
+                        side: const BorderSide(color: textMuted, width: 1.5),
                       ),
                     ),
+                    const SizedBox(width: 4),
+                    swatch(averagesColors[n]!),
+                    const SizedBox(width: 6),
                     Text(
-                      '━ $n일',
-                      style: TextStyle(fontSize: 12, color: averagesColors[n]),
+                      '$n일',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: textSecondary,
+                        fontFeatures: appTabular,
+                      ),
                     ),
                   ],
                 ),
-              note('▰ 보유 구간', size: 12),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 12,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: accentMint.withValues(alpha: .2),
+                      border: Border.all(
+                        color: accentMint.withValues(alpha: .5),
+                      ),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    '보유 구간',
+                    style: TextStyle(fontSize: 12, color: textSecondary),
+                  ),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           LayoutBuilder(
             builder: (_, c) {
               void point(Offset p) => setState(
@@ -1238,25 +1415,34 @@ class _SitesChartState extends State<SitesChart> {
               );
             },
           ),
-          const SizedBox(height: 10),
-          note(
+          const SizedBox(height: 12),
+          Text(
             b == null
                 ? '차트 위에서 날짜별 가격을 확인하세요.'
                 : '${b['date']} · 종가 ${money(b['close'] as num)} · 고가 ${money(b['high'] as num? ?? b['close'] as num)} · 저가 ${money(b['low'] as num? ?? b['close'] as num)} · 거래량 ${money(b['volume'] as num).replaceAll('원', '')}주',
-            size: 12,
+            style: const TextStyle(
+              fontSize: 12,
+              color: textSecondary,
+              height: 1.5,
+              fontFeatures: appTabular,
+            ),
           ),
           if (r['aligned'] == true)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 '비거래일 조정: 진입 ${r['entry']['date']} · 청산 ${r['exit']['date']}',
-                style: const TextStyle(color: Color(0xfff0c675), fontSize: 12),
+                style: const TextStyle(
+                  color: semanticWarn,
+                  fontSize: 12,
+                  fontFeatures: appTabular,
+                ),
               ),
             ),
-          const Divider(height: 30, color: siteLine),
+          const Divider(height: 32, color: borderHairline),
           Wrap(
             spacing: 24,
-            runSpacing: 5,
+            runSpacing: 4,
             children: [
               note('${r['source']} · 최신 시세 ${bars.last['date']}', size: 12),
               note('종가는 원 단위 · 거래량은 주 단위', size: 12),
